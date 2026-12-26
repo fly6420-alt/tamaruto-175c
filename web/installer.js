@@ -139,7 +139,7 @@ function releaseManifestUrl(repository, tag) {
 async function loadReleaseVersions(config) {
   if (!config.repository) return [];
   const [owner, name] = config.repository.split('/');
-  if (!owner || !name) throw new Error('editions.json repository must be owner/name');
+  if (!owner || !name) throw new Error('editions.json의 repository는 owner/name 형식이어야 합니다');
   const count = Math.max(1, Math.min(Number(config.maxReleases) || 8, 20));
   const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/releases?per_page=${count}`;
   const releases = await loadJson(api, { headers: { Accept: 'application/vnd.github+json' } });
@@ -148,25 +148,25 @@ async function loadReleaseVersions(config) {
     try {
       const manifest = await loadJson(manifestUrl);
       if (!validateReleaseManifest(manifest, release.tag_name)) {
-        log(`Skipped release ${release.tag_name}: its tag and safe flash manifest do not agree.`);
+        log(`릴리스 ${release.tag_name} 건너뜀: 태그와 매니페스트가 일치하지 않습니다.`);
         return null;
       }
       const date = release.published_at ? new Date(release.published_at) : null;
       return {
         id: `release-${release.id}`,
         name: release.name || `TamaNaruto ${release.tag_name}`,
-        channel: release.prerelease ? 'Preview' : 'Release',
+        channel: release.prerelease ? '미리보기' : '릴리스',
         manifest: manifestUrl,
         version: normalizeVersion(manifest.version),
         description: date && !Number.isNaN(date.valueOf())
-          ? `Published ${date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}.`
-          : 'Published on GitHub Releases.',
-        notes: release.body && release.body.trim() ? release.body.trim() : 'No changelog was provided for this release.',
+          ? `${date.toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })} 게시.`
+          : 'GitHub Releases에 게시됨.',
+        notes: release.body && release.body.trim() ? release.body.trim() : '이 릴리스에는 변경 내역이 없습니다.',
         releaseUrl: release.html_url,
         prerelease: release.prerelease,
       };
     } catch (error) {
-      log(`Skipped release ${release.tag_name}: ${error.message}`);
+      log(`릴리스 ${release.tag_name} 건너뜀: ${error.message}`);
       return null;
     }
   }));
@@ -214,22 +214,22 @@ async function loadEditions() {
     config = await loadJson('editions.json');
   } catch (error) {
     config = { current: {} };
-    log(`Firmware catalogue fallback: ${error.message}`);
+    log(`펌웨어 목록 대체 로드: ${error.message}`);
   }
 
   const currentConfig = config.current || {};
   const currentManifestPath = currentConfig.manifest || 'manifest.json';
   let currentManifest = { version: 'unknown' };
   try { currentManifest = await loadJson(currentManifestPath); }
-  catch (error) { log(`Current firmware manifest unavailable: ${error.message}`); }
+  catch (error) { log(`현재 펌웨어 매니페스트를 불러올 수 없음: ${error.message}`); }
   const current = {
     id: 'current',
-    name: currentConfig.name || 'Current Pages build',
-    channel: currentConfig.channel || 'Unreleased',
+    name: currentConfig.name || '현재 Pages 빌드',
+    channel: currentConfig.channel || '미출시',
     manifest: currentManifestPath,
     version: normalizeVersion(currentManifest.version) || 'unknown',
-    description: currentConfig.description || 'The build currently hosted by this GitHub Pages site.',
-    notes: currentConfig.notes || 'This build has not been published as an immutable GitHub Release yet.',
+    description: currentConfig.description || '이 GitHub Pages 사이트에 현재 게시된 빌드입니다.',
+    notes: currentConfig.notes || '이 빌드는 아직 변경 불가능한 GitHub Release로 게시되지 않았습니다.',
     releaseUrl: `https://github.com/${config.repository || 'fly6420-alt/tamaruto-175c'}/releases`,
   };
 
@@ -238,7 +238,7 @@ async function loadEditions() {
   try { released = await loadReleaseVersions(config); }
   catch (error) {
     releasesReached = false;
-    log(`GitHub Releases unavailable; showing the current build only: ${error.message}`);
+    log(`GitHub Releases에 접속할 수 없어 현재 빌드만 표시합니다: ${error.message}`);
   }
   const hasCurrentRelease = released.some((edition) => edition.version === current.version);
   if (!hasCurrentRelease) {
@@ -248,8 +248,8 @@ async function loadEditions() {
     const notes = await loadReleaseNotes(current.version);
     if (notes) current.notes = notes;
     if (!releasesReached) {
-      current.channel = 'Current';
-      current.description = 'GitHub Releases could not be reached, so older versions are not listed.';
+      current.channel = '현재';
+      current.description = 'GitHub Releases에 접속할 수 없어 이전 버전은 표시되지 않습니다.';
     }
   }
   editions = hasCurrentRelease ? released : [...released, current];
@@ -291,7 +291,7 @@ function selectEdition(id) {
   byId('release-notes-body').textContent = edition.notes;
   const releaseLink = byId('release-link');
   releaseLink.href = edition.releaseUrl;
-  releaseLink.textContent = edition.id === 'current' ? 'All releases' : 'View on GitHub';
+  releaseLink.textContent = edition.id === 'current' ? '모든 릴리스' : 'GitHub에서 보기';
   refreshFlashAdvice();
 }
 
@@ -313,26 +313,26 @@ function refreshFlashAdvice() {
   if (!edition || !boardId || !isVersion(edition.version)) {
     clearStatus('advice');
   } else if (!isVersion(boardFw)) {
-    setStatus('advice', 'info', `Board ${boardId} runs firmware that does not report its version `
-      + `(v3.25 or older). v${edition.version} is selected.`);
+    setStatus('advice', 'info', `보드 ${boardId}의 펌웨어가 버전을 알려주지 않습니다 `
+      + `(v3.25 이하). v${edition.version}이(가) 선택되었습니다.`);
   } else if (compareVersions(edition.version, boardFw) === 0) {
-    setStatus('advice', 'info', `Board ${boardId} already runs v${boardFw}.`);
+    setStatus('advice', 'info', `보드 ${boardId}에는 이미 v${boardFw}가 설치되어 있습니다.`);
   } else if (compareVersions(edition.version, boardFw) > 0) {
-    setStatus('advice', 'info', `Board ${boardId} runs v${boardFw}; v${edition.version} is an update.`);
+    setStatus('advice', 'info', `보드 ${boardId}는 v${boardFw} 실행 중이며 v${edition.version}이(가) 업데이트입니다.`);
   } else if (downgradeBlocked()) {
-    setStatus('advice', 'warn', `v${edition.version} is OLDER than the v${boardFw} on board ${boardId}. `
-      + 'Back up the save first: a save written by newer firmware may not load fully on older firmware.', {
-      label: 'Install without a backup',
+    setStatus('advice', 'warn', `v${edition.version}은(는) 보드 ${boardId}의 v${boardFw}보다 오래된 버전입니다. `
+      + '먼저 세이브를 백업하세요. 최신 펌웨어가 쓴 세이브는 구버전 펌웨어에서 온전히 읽히지 않을 수 있습니다.', {
+      label: '백업 없이 설치',
       run: () => {
-        if (!window.confirm(`Install v${edition.version} over v${boardFw} without a backup? `
-          + 'If the older firmware cannot read this save, nothing can bring it back.')) return;
+        if (!window.confirm(`백업 없이 v${boardFw} 위에 v${edition.version}을(를) 설치할까요? `
+          + '구버전 펌웨어가 이 세이브를 읽지 못하면 되돌릴 방법이 없습니다.')) return;
         downgradeOverride = true;
         refreshFlashAdvice();
       },
     });
   } else {
-    setStatus('advice', 'info', `v${edition.version} is a downgrade from v${boardFw}`
-      + `${backedUp.has(boardId) ? '; this board was backed up a moment ago' : ''}.`);
+    setStatus('advice', 'info', `v${edition.version}은(는) v${boardFw}에서 다운그레이드입니다`
+      + `${backedUp.has(boardId) ? ' · 방금 이 보드를 백업했습니다' : ''}.`);
   }
   syncControls();
 }
@@ -344,11 +344,11 @@ async function loadPacks() {
     renderPacks();
     const count = Object.keys(packs).length;
     const bytes = Object.values(packs).reduce((total, pack) => total + pack.bytes, 0);
-    byId('catalogue-summary').textContent = `${count} published version${count === 1 ? '' : 's'}, ${MB(bytes)} total.`;
+    byId('catalogue-summary').textContent = `게시된 버전 ${count}개, 총 ${MB(bytes)}.`;
   } catch (error) {
-    byId('regions').innerHTML = '<p class="muted">The version catalogue could not be loaded.</p>';
+    byId('regions').innerHTML = '<p class="muted">버전 목록을 불러올 수 없습니다.</p>';
     byId('catalogue-summary').textContent = error.message;
-    log(`Pack catalogue failed: ${error.message}`);
+    log(`팩 목록 불러오기 실패: ${error.message}`);
   }
 }
 
@@ -368,8 +368,8 @@ function renderPacks() {
         <input type="checkbox" data-region="${region}" disabled>
         <span class="choice-control" aria-hidden="true"></span>
         <span class="option-copy">
-          <span class="option-title"><span>${titleCase(region)}</span><span class="pack-state">Not checked</span></span>
-          <p>${meta.sprites} files / ${MB(meta.bytes)}</p>
+          <span class="option-title"><span>${titleCase(region)}</span><span class="pack-state">미확인</span></span>
+          <p>파일 ${meta.sprites}개 / ${MB(meta.bytes)}</p>
           <span class="pack-version">web ${meta.crc32}</span>
         </span>
       </label>`;
@@ -408,11 +408,11 @@ async function pumpSerial(activeReader) {
       }
     }
   } catch (error) {
-    if (writer) log(`Serial connection closed: ${error.message}`);
+    if (writer) log(`시리얼 연결이 끊어졌습니다: ${error.message}`);
   } finally {
     // releasePort(), not setConnected(false): that only forgets the reader and
     // writer, leaving the port open and locked so nothing could reopen it.
-    if (reader === activeReader) void releasePort('Board disconnected');
+    if (reader === activeReader) void releasePort('보드 연결 끊김');
   }
 }
 
@@ -430,7 +430,7 @@ function readLine(timeoutMs = 6000) {
 }
 
 async function writeLine(line) {
-  if (!writer) throw new Error('Board is not connected.');
+  if (!writer) throw new Error('보드가 연결되어 있지 않습니다.');
   await writer.write(enc.encode(`${line}\n`));
 }
 
@@ -464,7 +464,7 @@ async function expectDone(command, timeoutMs = 6000) {
   return (await waitForAny(['DONE', 'ERR'], timeoutMs)) === 'DONE';
 }
 
-function setConnected(connected, message = connected ? 'Board connected' : 'Board not connected') {
+function setConnected(connected, message = connected ? '보드 연결됨' : '보드 연결 안 됨') {
   const state = byId('connection-state');
   state.classList.toggle('connected', connected);
   state.querySelector('span:last-child').textContent = message;
@@ -487,7 +487,7 @@ function setConnected(connected, message = connected ? 'Board connected' : 'Boar
 // Every step is best-effort on purpose. A board that has just restarted (which is
 // exactly what a restore does) throws from cancel() and close(), and failing to
 // tidy up must not become the error the player sees.
-async function releasePort(message = 'Board not connected') {
+async function releasePort(message = '보드 연결 안 됨') {
   const hadReader = reader;
   const hadWriter = writer;
   const hadPort = port;
@@ -578,14 +578,14 @@ function syncControls() {
 }
 
 function statusFor(meta) {
-  if (!writer) return { text: 'Connect to inspect', kind: '', needed: false };
-  if (!packProtocol) return { text: 'Version unknown', kind: 'update', needed: false };
-  if (!sdAvailable) return { text: 'No sprite storage', kind: 'update', needed: false };
+  if (!writer) return { text: '연결하면 확인 가능', kind: '', needed: false };
+  if (!packProtocol) return { text: '버전 미상', kind: 'update', needed: false };
+  if (!sdAvailable) return { text: '스프라이트 저장소 없음', kind: 'update', needed: false };
   const installed = installedPacks.get(meta.index) || 'missing';
-  if (packIsCurrent(meta, installed)) return { text: 'Current', kind: 'current', needed: false };
-  if (installed === 'legacy') return { text: 'Installed / unversioned', kind: 'update', needed: false };
-  if (/^[0-9a-f]{8}$/.test(installed)) return { text: 'Update available', kind: 'update', needed: true };
-  return { text: 'Not installed', kind: 'missing', needed: true };
+  if (packIsCurrent(meta, installed)) return { text: '최신', kind: 'current', needed: false };
+  if (installed === 'legacy') return { text: '설치됨 / 버전 미표기', kind: 'update', needed: false };
+  if (/^[0-9a-f]{8}$/.test(installed)) return { text: '업데이트 있음', kind: 'update', needed: true };
+  return { text: '설치 안 됨', kind: 'missing', needed: true };
 }
 
 function updatePackStatuses() {
@@ -615,11 +615,11 @@ function refreshSelection() {
   const selected = selectedPacks();
   const bytes = selected.reduce((total, entry) => total + entry[1].bytes, 0);
   byId('selection-title').textContent = selected.length
-    ? `${selected.length} version${selected.length === 1 ? '' : 's'} selected`
-    : 'No packs selected';
+    ? `${selected.length}개 선택됨`
+    : '선택한 팩 없음';
   byId('selection-detail').textContent = selected.length
-    ? `${MB(bytes)}, ${transferEstimate(bytes)} over USB.`
-    : (writer ? 'Current packs are left unselected.' : 'Connect a board to compare its sprite storage.');
+    ? `${MB(bytes)}, USB로 ${transferEstimate(bytes)}.`
+    : (writer ? '최신 팩은 선택 해제되어 있습니다.' : '보드를 연결해 스프라이트 저장소를 비교하세요.');
   byId('install').disabled = busy || !writer || !selected.length;
   // The history list is rebuilt only when it changes, so its Restore buttons
   // have to be re-gated here or they would keep whatever state they were built
@@ -631,19 +631,19 @@ function refreshSelection() {
 }
 
 function formatDuration(seconds) {
-  if (seconds < 60) return 'under a minute';
+  if (seconds < 60) return '1분 미만';
   const minutes = Math.round(seconds / 60);
-  if (minutes < 90) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  if (minutes < 90) return `약 ${minutes}분`;
+  return `약 ${Math.floor(minutes / 60)}시간 ${minutes % 60}분`;
 }
 
 // The rate this board last managed, once there is one. Before that, v3.25's --
 // or a range, since firmware that does not report its version may be the slow kind.
 function transferEstimate(bytes) {
-  if (measuredRate) return `about ${formatDuration(bytes / measuredRate)}`;
-  const fast = `about ${formatDuration(bytes / USB_BYTES_PER_SEC.current)}`;
+  if (measuredRate) return `약 ${formatDuration(bytes / measuredRate)}`;
+  const fast = `약 ${formatDuration(bytes / USB_BYTES_PER_SEC.current)}`;
   if (boardFw) return fast;
-  return `${fast} (up to ${formatDuration(bytes / USB_BYTES_PER_SEC.older)} on firmware before v3.25)`;
+  return `${fast} (v3.25 이전 펌웨어에서는 최대 ${formatDuration(bytes / USB_BYTES_PER_SEC.older)})`;
 }
 
 // STATS names the board and, after v3.25, its firmware version. False when nothing
@@ -664,8 +664,8 @@ async function queryStats(timeoutMs) {
 }
 
 function boardLabel() {
-  if (!boardId) return 'Board connected';
-  return `Board ${boardId}${boardFw ? ` \u00b7 v${boardFw}` : ''}`;
+  if (!boardId) return '보드 연결됨';
+  return `보드 ${boardId}${boardFw ? ` \u00b7 v${boardFw}` : ''}`;
 }
 
 // Who the board is, then what is on its card. A board that says nothing is let go
@@ -676,10 +676,10 @@ async function inspectBoard(probeMs = 3000, attempts = 2) {
     answered = await queryStats(probeMs);
   }
   if (!answered) {
-    await releasePort('No TamaNaruto firmware answered');
-    log('No TamaNaruto firmware answered STATS, so the port was released for the firmware installer.');
-    setStatus('pack', 'warn', 'No TamaNaruto firmware answered. If this board is new, or was started in '
-      + 'download mode, install the firmware in step 01 first.');
+    await releasePort('TamaNaruto 펌웨어 응답 없음');
+    log('STATS에 응답하는 TamaNaruto 펌웨어가 없어 펌웨어 설치를 위해 포트를 넘겼습니다.');
+    setStatus('pack', 'warn', 'TamaNaruto 펌웨어가 응답하지 않았습니다. 새 보드이거나 다운로드 모드로 '
+      + '시작했다면 먼저 01단계에서 펌웨어를 설치하세요.');
     return false;
   }
   await describeBoard();
@@ -688,7 +688,7 @@ async function inspectBoard(probeMs = 3000, attempts = 2) {
 
 async function describeBoard() {
   setConnected(true, boardLabel());
-  log(`Connected: ${boardLabel()}.`);
+  log(`연결됨: ${boardLabel()}.`);
   refreshFlashAdvice();
   await renderHistory();
   await queryInstalledPacks();
@@ -700,9 +700,9 @@ async function queryInstalledPacks(mountTried = false) {
   const result = await commandLines('PACKS', PACK_QUERY_TIMEOUT_MS);
   if (result.outcome === null) {
     packProtocol = false;
-    log('The board did not answer PACKS within 20 seconds.');
-    setStatus('pack', 'warn', 'This board did not report its packs: its firmware predates pack versions '
-      + '(v3.16), or it was busy. Install the current firmware in step 01, or press Refresh.');
+    log('보드가 20초 안에 PACKS에 응답하지 않았습니다.');
+    setStatus('pack', 'warn', '보드가 팩 정보를 알려주지 않았습니다. 펌웨어가 팩 버전보다 오래되었거나 '
+      + '(v3.16) 바빴을 수 있습니다. 01단계에서 최신 펌웨어를 설치하거나 새로고침을 누르세요.');
   } else {
     packProtocol = true;
     sdAvailable = result.outcome !== 'ERR';
@@ -716,9 +716,9 @@ async function queryInstalledPacks(mountTried = false) {
     }
     if (sdAvailable) {
       const current = sortedPacks().filter((entry) => packIsCurrent(entry[1], installedPacks.get(entry[1].index))).length;
-      log(`Sprite storage inspected: ${current} of ${Object.keys(packs).length} published packs are current.`);
+      log(`스프라이트 저장소 확인: 게시된 팩 ${Object.keys(packs).length}개 중 ${current}개가 최신입니다.`);
     } else {
-      log('The board reports no mounted sprite storage (LittleFS on the 1.75C, or microSD on the 1.75).');
+      log('보드에 마운트된 스프라이트 저장소가 없습니다 (1.75C는 LittleFS, 1.75는 microSD).');
       if (!mountTried && await mountCard()) return queryInstalledPacks(true);
     }
   }
@@ -732,38 +732,38 @@ async function queryInstalledPacks(mountTried = false) {
 async function mountCard() {
   const { outcome } = await commandLines('SD MOUNT', 10000);
   if (outcome === 'DONE') {
-    log('The board mounted its sprite storage.');
+    log('보드가 스프라이트 저장소를 마운트했습니다.');
     return true;
   }
   if (outcome === null) {
-    setStatus('pack', 'warn', 'The board has no usable sprite storage. On the 1.75C, flash the current firmware in step 01 so the sprite partition exists.');
+    setStatus('pack', 'warn', '보드에 사용할 수 있는 스프라이트 저장소가 없습니다. 1.75C라면 01단계에서 최신 펌웨어를 설치해 스프라이트 파티션을 만드세요.');
   } else {
-    setStatus('pack', 'warn', 'The board cannot read its sprite storage. On the 1.75C it may not be formatted yet; '
-      + 'formatting creates the LittleFS sprite partition and never touches your save.',
-    { label: 'Format storage', run: () => void formatCard() });
+    setStatus('pack', 'warn', '보드가 스프라이트 저장소를 읽지 못했습니다. 1.75C라면 아직 포맷되지 않았을 수 있습니다. '
+      + '포맷하면 LittleFS 스프라이트 파티션이 만들어지며 세이브는 건드리지 않습니다.',
+    { label: '저장소 포맷', run: () => void formatCard() });
   }
   return false;
 }
 
 async function formatCard() {
-  if (!writer || !window.confirm('Format the sprite storage in the board? ALL SPRITES on it are erased (your save is kept). '
-    + 'The web installer can send the village packs again afterwards.')) return;
+  if (!writer || !window.confirm('보드의 스프라이트 저장소를 포맷할까요? 안에 있는 스프라이트가 모두 지워집니다 (세이브는 유지). '
+    + '이후 웹 설치 도구로 마을 팩을 다시 보내면 됩니다.')) return;
   setBusy(true);
   clearStatus('pack');
   try {
-    log('Formatting the sprite storage...');
+    log('스프라이트 저장소를 포맷하는 중...');
     const { outcome } = await commandLines('SD MOUNT FORMAT', 300000);
     if (outcome === null) {
-      throw new Error('the board has not finished. Press Refresh once it answers');
+      throw new Error('보드가 아직 끝나지 않았습니다. 응답하면 새로고침을 누르세요');
     }
     if (outcome !== 'DONE') {
-      throw new Error('the board could not format its sprite storage. Flash the current firmware in step 01, then press Refresh');
+      throw new Error('보드가 스프라이트 저장소를 포맷하지 못했습니다. 01단계에서 최신 펌웨어를 설치한 뒤 새로고침을 누르세요');
     }
-    log('The sprite storage was formatted and mounted.');
-    setStatus('pack', 'ok', 'The sprite storage is formatted and ready for packs.');
+    log('스프라이트 저장소를 포맷하고 마운트했습니다.');
+    setStatus('pack', 'ok', '스프라이트 저장소가 준비되었습니다.');
     await queryInstalledPacks(true);
   } catch (error) {
-    report('pack', 'Format failed', error);
+    report('pack', '포맷 실패', error);
   } finally {
     setBusy(false);
   }
@@ -773,7 +773,7 @@ async function formatCard() {
 const packIo = {
   writeLine,
   writeBytes: async (bytes) => {
-    if (!writer) throw new Error('Board is not connected.');
+    if (!writer) throw new Error('보드가 연결되어 있지 않습니다.');
     await writer.write(bytes);
   },
   waitForAny,
@@ -805,13 +805,13 @@ async function fetchExact(url, expected, init, onProgress) {
     if (done) break;
     if (received + value.length > expected) {
       await body.cancel().catch(() => {});
-      throw new Error(`more than the expected ${expected} bytes arrived`);
+      throw new Error(`예상한 ${expected}바이트보다 더 많이 도착했습니다`);
     }
     out.set(value, received);
     received += value.length;
     onProgress(received);
   }
-  if (received !== expected) throw new Error(`expected ${expected} bytes, received ${received}`);
+  if (received !== expected) throw new Error(`${expected}바이트를 기대했지만 ${received}바이트를 받았습니다`);
   return out.buffer;
 }
 
@@ -826,7 +826,7 @@ async function downloadPak(region, meta, signal, onProgress) {
     return buffer;
   } catch (error) {
     if (signal.aborted) throw error;
-    log(`${titleCase(region)} did not download cleanly (${error.message}); trying again without the cache...`);
+    log(`${titleCase(region)} 팩 다운로드가 깔끔하지 않았습니다 (${error.message}); 캐시 없이 다시 시도...`);
   }
   try {
     const buffer = await fetchExact(url, meta.bytes, { signal, cache: 'reload' }, onProgress);
@@ -834,8 +834,8 @@ async function downloadPak(region, meta, signal, onProgress) {
     return buffer;
   } catch (error) {
     if (signal.aborted) throw error;
-    throw new Error(`the ${region} pack did not download cleanly (${error.message}). `
-      + 'The site may be mid-update; try again in a few minutes');
+    throw new Error(`${region} 팩 다운로드에 실패했습니다 (${error.message}). `
+      + '사이트가 업데이트 중일 수 있으니 몇 분 뒤 다시 시도하세요');
   }
 }
 
@@ -852,8 +852,8 @@ function startDownload([region, meta], signal) {
 }
 
 async function awaitDownload(job, where) {
-  job.show = () => showProgress(`Downloading ${where}`, job.received / job.meta.bytes,
-    `${MB(job.received)} of ${MB(job.meta.bytes)}`);
+  job.show = () => showProgress(`${where} 다운로드 중`, job.received / job.meta.bytes,
+    `${MB(job.received)} / ${MB(job.meta.bytes)}`);
   job.show();
   try {
     return await job.promise;
@@ -867,16 +867,16 @@ async function awaitDownload(job, where) {
 function batchDetail(batch) {
   const progress = batch.done + batch.file;
   const seconds = (batch.usbMs + (batch.since ? performance.now() - batch.since : 0)) / 1000;
-  const detail = `${MB(progress)} of ${MB(batch.total)}`;
-  if (seconds < 5 || progress < 262144) return `${detail} \u00b7 estimating time`;
-  return `${detail} \u00b7 about ${formatDuration((batch.total - progress) / (progress / seconds))} left`;
+  const detail = `${MB(progress)} / ${MB(batch.total)}`;
+  if (seconds < 5 || progress < 262144) return `${detail} \u00b7 남은 시간 계산 중`;
+  return `${detail} \u00b7 약 ${formatDuration((batch.total - progress) / (progress / seconds))} 남음`;
 }
 
 async function sendRegion(region, meta, buffer, batch, where) {
   const items = parsePak(buffer);
-  log(`${titleCase(region)} verified (${meta.crc32}); ${items.length} files ready.`);
+  log(`${titleCase(region)} 검증 완료 (${meta.crc32}); 파일 ${items.length}개 준비됨.`);
   if (packProtocol && !await expectDone(`PACK BEGIN ${meta.index}`)) {
-    throw new Error(`the board refused to begin the ${region} pack`);
+    throw new Error(`보드가 ${region} 팩 시작을 거부했습니다`);
   }
   let skipped = 0;
   batch.since = performance.now();
@@ -906,14 +906,14 @@ async function sendRegion(region, meta, buffer, batch, where) {
   }
   if (packProtocol) {
     if (!await expectDone(`PACK COMMIT ${meta.index} ${meta.crc32}`, PACK_COMMIT_TIMEOUT_MS)) {
-      throw new Error(`files arrived but the board could not validate the ${region} pack`);
+      throw new Error(`파일은 도착했지만 보드가 ${region} 팩을 검증하지 못했습니다`);
     }
     installedPacks.set(meta.index, meta.crc32.toLowerCase());
     verifiedPacks.set(meta.index, meta.crc32.toLowerCase());
   }
-  const checked = sumSupported ? ', every file read back from storage' : '';
-  const already = skipped ? `; ${skipped} of ${items.length} files were already there` : '';
-  log(`${titleCase(region)} is installed${checked}${already}.`);
+  const checked = sumSupported ? ', 모든 파일을 저장소에서 다시 읽어 확인' : '';
+  const already = skipped ? `; 파일 ${items.length}개 중 ${skipped}개는 이미 있었음` : '';
+  log(`${titleCase(region)} 설치 완료${checked}${already}.`);
 }
 
 async function installRegions(selected) {
@@ -931,19 +931,19 @@ async function installRegions(selected) {
     if (sumSupported === null) {
       sumSupported = await probeSum(packIo);
       log(sumSupported
-        ? 'This firmware reads files back, so each one is checked in storage and any already there are skipped.'
-        : 'This firmware cannot read files back (v3.25 and older), so files are checked only as they arrive.');
+        ? '이 펌웨어는 파일을 다시 읽어 확인하므로 각 파일을 저장소에서 검증하고 이미 있는 파일은 건너뜁니다.'
+        : '이 펌웨어는 파일을 다시 읽을 수 없어(v3.25 이하) 도착하는 대로만 확인합니다.');
     }
     let job = startDownload(selected[0], aborter.signal);
     for (let i = 0; i < selected.length; i++) {
       const [region, meta] = selected[i];
-      const where = `${titleCase(region)} (${i + 1} of ${selected.length})`;
+      const where = `${titleCase(region)} (${i + 1}/${selected.length})`;
       const buffer = await awaitDownload(job, where);
       job = selected[i + 1] ? startDownload(selected[i + 1], aborter.signal) : null;
       await sendRegion(region, meta, buffer, batch, where);
       completed++;
     }
-    showProgress('Install complete', 1, MB(batch.total));
+    showProgress('설치 완료', 1, MB(batch.total));
     if (batch.sent >= 4 * 1048576) measuredRate = batch.sent / (batch.sentMs / 1000);
     if (packProtocol) {
       await queryInstalledPacks();
@@ -951,17 +951,17 @@ async function installRegions(selected) {
     }
     // Firmware that reports fw= also reloads thumbs.bin by itself; older firmware
     // shows the new thumbnails only after a restart.
-    const restart = boardFw ? '' : ' Restart the board so the gallery shows the new thumbnails.';
-    log(`All ${completed} selected regions are ready.`);
-    setStatus('pack', 'ok', `${completed} region${completed === 1 ? '' : 's'} installed`
-      + `${sumSupported ? ' and read back from storage' : ''}.${restart}`);
+    const restart = boardFw ? '' : ' 새 썸네일을 갤러리에 표시하려면 보드를 재시작하세요.';
+    log(`선택한 지역 ${completed}개가 모두 준비되었습니다.`);
+    setStatus('pack', 'ok', `지역 ${completed}개 설치 완료`
+      + `${sumSupported ? ' 및 저장소에서 재확인' : ''}.${restart}`);
   } catch (error) {
     failedRegions = selected.slice(completed);
-    log(`Install stopped after ${completed} of ${selected.length} regions: ${error.message}`);
+    log(`설치 중단: 선택한 지역 ${selected.length}개 중 ${completed}개 완료 후 오류: ${error.message}`);
     if (writer && packProtocol) {
       try { await queryInstalledPacks(); } catch { /* the connection may have gone with the failure */ }
     }
-    setStatus('pack', 'error', sentence(`Install stopped: ${error.message}`), { label: 'Retry', run: retryInstall });
+    setStatus('pack', 'error', sentence(`설치 중단: ${error.message}`), { label: '다시 시도', run: retryInstall });
   } finally {
     aborter.abort();
     updatePackStatuses();
@@ -972,7 +972,7 @@ async function installRegions(selected) {
 function retryInstall() {
   if (!failedRegions.length) return;
   if (!writer) {
-    setStatus('pack', 'warn', 'Connect the board again, then press Retry.', { label: 'Retry', run: retryInstall });
+    setStatus('pack', 'warn', '보드를 다시 연결한 뒤 다시 시도를 누르세요.', { label: '다시 시도', run: retryInstall });
     return;
   }
   void installRegions(failedRegions);
@@ -981,15 +981,15 @@ function retryInstall() {
 async function restoreVerifiedPackMarkers() {
   const missing = [...verifiedPacks].filter(([index, crc]) => installedPacks.get(index) !== crc);
   if (!missing.length) return 0;
-  log(`Restoring ${missing.length} verified pack marker${missing.length === 1 ? '' : 's'}...`);
+  log(`검증된 팩 표시 ${missing.length}개를 복원하는 중...`);
   for (const [index, crc] of missing) {
     if (!await expectDone(`PACK BEGIN ${index}`) ||
         !await expectDone(`PACK COMMIT ${index} ${crc}`, PACK_COMMIT_TIMEOUT_MS)) {
-      throw new Error(`could not restore the version marker for region ${index}`);
+      throw new Error(`지역 ${index}의 버전 표시를 복원하지 못했습니다`);
     }
     installedPacks.set(index, crc);
   }
-  log(`Restored ${missing.length} verified pack marker${missing.length === 1 ? '' : 's'}.`);
+  log(`검증된 팩 표시 ${missing.length}개를 복원했습니다.`);
   return missing.length;
 }
 
@@ -1022,15 +1022,15 @@ async function captureSave() {
   const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {
     const line = await readLine(deadline - Date.now());
-    if (line === null) throw new Error('the board did not finish the export');
-    if (line === 'EXPORT FAIL') throw new Error('the firmware could not build a backup');
+    if (line === null) throw new Error('보드가 내보내기를 끝내지 않았습니다');
+    if (line === 'EXPORT FAIL') throw new Error('펌웨어가 백업을 만들지 못했습니다');
     if (line.startsWith('# TamaNaruto save') || line.startsWith('IMPORT ')) lines.push(line);
     if (line === 'IMPORT') {
       lines.push(line);
       break;
     }
   }
-  if (lines.at(-1) !== 'IMPORT') throw new Error('the export stopped before the end');
+  if (lines.at(-1) !== 'IMPORT') throw new Error('내보내기가 끝나기 전에 멈췄습니다');
   // The board it came from, as a comment: a paste into the console ignores it, and
   // parseBackup() reads it, so a restore onto a different board can say so.
   if (boardId) lines.splice(1, 0, `# board ${boardId}`);
@@ -1047,13 +1047,13 @@ async function backupSave() {
     const kept = await storeBackup(capture);
     downloadCapture(capture);
     if (boardId) backedUp.add(boardId);
-    log(`Save backup verified and downloaded (${capture.parsed.blob.length} bytes, `
-        + `${capture.parsed.fields} fields).`);
-    setStatus('save', 'ok', `Backup verified and downloaded: ${saveSummary(capture.describe, dexInfo)}.`
-      + (kept ? '' : ' This browser would not keep a copy, so keep the file.'));
+    log(`세이브 백업을 검증해 다운로드했습니다 (${capture.parsed.blob.length}바이트, `
+        + `필드 ${capture.parsed.fields}개).`);
+    setStatus('save', 'ok', `백업 검증 및 다운로드 완료: ${saveSummary(capture.describe, dexInfo)}.`
+      + (kept ? '' : ' 이 브라우저는 사본을 보관하지 못했으니 파일을 잘 보관하세요.'));
     refreshFlashAdvice();
   } catch (error) {
-    report('save', 'Backup failed', error);
+    report('save', '백업 실패', error);
   } finally {
     setBusy(false);
   }
@@ -1127,7 +1127,7 @@ async function storeBackup(capture, note = '') {
     // A verified capture is still a good backup even if the history could not be
     // written -- private browsing blocks IndexedDB entirely, and failing the whole
     // operation for that would be perverse.
-    log(`This browser would not keep a copy of the save: ${error.message}`);
+    log(`이 브라우저가 세이브 사본을 보관하지 못했습니다: ${error.message}`);
     return false;
   }
 }
@@ -1175,7 +1175,7 @@ async function clearBackups() {
     await txDone(tx);
     db.close();
   } catch (error) {
-    log(`Could not clear the history: ${error.message}`);
+    log(`기록을 지우지 못했습니다: ${error.message}`);
   }
 }
 
@@ -1184,8 +1184,8 @@ function historyLabel(row) {
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   });
   const bits = [saveSummary({ trainer: row.trainer, dex: row.dex, ageMinutes: row.ageMinutes }, dexInfo)];
-  bits.push(`${row.bytes} bytes`);
-  if (row.board) bits.push(`board ${row.board}`);
+  bits.push(`${row.bytes}바이트`);
+  if (row.board) bits.push(`보드 ${row.board}`);
   if (row.note) bits.push(row.note);
   return { when, detail: bits.join(' \u00b7 ') };
 }
@@ -1199,7 +1199,7 @@ async function renderHistory() {
   if (!rows.length) {
     const empty = document.createElement('p');
     empty.className = 'muted';
-    empty.textContent = 'No backups stored in this browser yet.';
+    empty.textContent = '이 브라우저에 저장된 백업이 아직 없습니다.';
     host.append(empty);
     return;
   }
@@ -1221,13 +1221,13 @@ async function renderHistory() {
 
     const restore = document.createElement('button');
     restore.className = 'button button-secondary history-restore';
-    restore.textContent = 'Restore';
+    restore.textContent = '복원';
     restore.disabled = busy || !writer;
-    restore.addEventListener('click', () => void restoreText(row.text, `the backup from ${when}`, row.board));
+    restore.addEventListener('click', () => void restoreText(row.text, `${when} 백업`, row.board));
 
     const save = document.createElement('button');
     save.className = 'button button-secondary';
-    save.textContent = 'Download';
+    save.textContent = '다운로드';
     save.addEventListener('click', () => downloadText(backupFileName(row.trainer, new Date(row.at)), row.text));
 
     actions.append(restore, save);
@@ -1246,11 +1246,11 @@ async function backupBeforeInstall() {
   let captured = false;
   try {
     if (!writer) {
-      log('Connecting to read the current save...');
+      log('현재 세이브를 읽으려고 연결하는 중...');
       await attach(await navigator.serial.requestPort());
       if (!await queryStats(3000) && !await queryStats(3000)) {
-        throw new Error('no TamaNaruto firmware answered, so there is no save to back up. '
-          + 'A new board can go straight to Install firmware');
+        throw new Error('응답하는 TamaNaruto 펌웨어가 없어 백업할 세이브가 없습니다. '
+          + '새 보드는 곧바로 펌웨어 설치로 가면 됩니다');
       }
     }
     const capture = await captureSave();
@@ -1258,14 +1258,14 @@ async function backupBeforeInstall() {
     downloadCapture(capture);
     if (boardId) backedUp.add(boardId);
     captured = true;
-    log(`Backup verified and downloaded (${capture.parsed.blob.length} bytes).`);
-    setStatus('flash', 'ok', `Backup verified and downloaded: ${saveSummary(capture.describe, dexInfo)}. `
-      + 'Now choose Install firmware.');
+    log(`백업을 검증해 다운로드했습니다 (${capture.parsed.blob.length}바이트).`);
+    setStatus('flash', 'ok', `백업 검증 및 다운로드 완료: ${saveSummary(capture.describe, dexInfo)}. `
+      + '이제 펌웨어 설치를 선택하세요.');
   } catch (error) {
-    if (error.name === 'NotFoundError') log('No board was chosen, so no backup was taken.');
-    else report('flash', 'No backup taken', error);
+    if (error.name === 'NotFoundError') log('보드를 선택하지 않아 백업을 만들지 않았습니다.');
+    else report('flash', '백업하지 않음', error);
   } finally {
-    await releasePort(captured ? 'Backup complete; board disconnected' : 'Board not connected');
+    await releasePort(captured ? '백업 완료 후 보드 연결 해제' : '보드 연결 안 됨');
     setBusy(false);
     refreshFlashAdvice();
   }
@@ -1276,7 +1276,7 @@ async function restoreText(text, label, fromBoard = '') {
   try {
     incoming = verifyBackup(text);
   } catch (error) {
-    report('save', 'Restore refused before upload', error);
+    report('save', '보내기 전에 복원 거부됨', error);
     return;
   }
   setBusy(true);
@@ -1291,25 +1291,25 @@ async function restoreText(text, label, fromBoard = '') {
     try { current = await captureSave(); } catch (error) { unreadable = error.message; }
     let kept = false;
     if (current) {
-      kept = await storeBackup(current, 'kept before a restore');
+      kept = await storeBackup(current, '복원 전에 보관');
       if (!kept) downloadCapture(current);
     }
     const source = incoming.board || fromBoard;
     const lines = [
-      `Replace the save on ${boardId ? `board ${boardId}` : 'this board'} with ${label}?`,
+      `${boardId ? `보드 ${boardId}` : '이 보드'}의 세이브를 ${label}(으)로 바꿀까요?`,
       '',
-      `On the board now: ${current ? saveSummary(current.describe, dexInfo) : `unreadable (${unreadable})`}`,
-      `In the backup: ${saveSummary(describeBackup(incoming.blob), dexInfo)}`,
+      `지금 보드에 있는 세이브: ${current ? saveSummary(current.describe, dexInfo) : `읽을 수 없음 (${unreadable})`}`,
+      `백업 안의 세이브: ${saveSummary(describeBackup(incoming.blob), dexInfo)}`,
     ];
     if (source && boardId && source !== boardId) {
-      lines.push('', `This backup was taken from board ${source}, not this one.`);
+      lines.push('', `이 백업은 이 보드가 아닌 보드 ${source}에서 만든 것입니다.`);
     }
     lines.push('', current
-      ? (kept ? 'A copy of the current save is kept in Recent backups below.' : 'A copy of the current save was downloaded.')
-      : 'The current save could not be read, so no copy of it exists.');
-    lines.push('The board checks the backup, replaces its save and restarts.');
+      ? (kept ? '현재 세이브 사본은 아래 최근 백업에 보관됩니다.' : '현재 세이브 사본을 다운로드했습니다.')
+      : '현재 세이브를 읽지 못해 사본이 없습니다.');
+    lines.push('보드가 백업을 검증한 뒤 세이브를 바꾸고 재시작합니다.');
     if (!window.confirm(lines.join('\n'))) {
-      log('Restore cancelled.');
+      log('복원을 취소했습니다.');
       return;
     }
     readQueue = [];
@@ -1323,15 +1323,15 @@ async function restoreText(text, label, fromBoard = '') {
       log,
       resetQueue: () => { readQueue = []; },
     });
-    log('Save validated and restored. The board is restarting.');
+    log('세이브를 검증하고 복원했습니다. 보드가 재시작됩니다.');
     const expected = boardId;
     // A restart drops the USB device, so the port is gone whether we tidy up or
     // not -- releasing it properly is what lets the page open it again.
-    await releasePort('Board restarting');
-    setStatus('save', 'ok', 'Restored. The board is restarting, and this page reconnects when it is back.');
-    expectBoard(expected, 'restore');
+    await releasePort('보드 재시작 중');
+    setStatus('save', 'ok', '복원 완료. 보드가 재시작 중이며 돌아오면 이 페이지가 다시 연결합니다.');
+    expectBoard(expected, '복원');
   } catch (error) {
-    report('save', 'Restore failed', error);
+    report('save', '복원 실패', error);
   } finally {
     setBusy(false);
   }
@@ -1359,7 +1359,7 @@ async function tryReconnect() {
   if (busy || reconnecting) { scheduleReconnect(); return; }
   if (Date.now() > reconnect.until) {
     reconnect = null;
-    setStatus('pack', 'info', 'The board did not come back by itself. Press Connect board when it is ready.');
+    setStatus('pack', 'info', '보드가 스스로 돌아오지 않았습니다. 준비되면 보드 연결을 누르세요.');
     return;
   }
   const wanted = reconnect;
@@ -1372,7 +1372,7 @@ async function tryReconnect() {
     const candidates = await navigator.serial.getPorts();
     if (!wanted.board && candidates.length > 1) {
       reconnect = null;
-      setStatus('pack', 'info', 'More than one board is attached. Press Connect board to choose one.');
+      setStatus('pack', 'info', '보드가 여러 대 연결되어 있습니다. 보드 연결을 눌러 하나를 고르세요.');
       return;
     }
     for (const candidate of candidates) {
@@ -1387,7 +1387,7 @@ async function tryReconnect() {
         found = true;
         break;
       }
-      await releasePort('Board not connected');
+      await releasePort('보드 연결 안 됨');
     }
   } finally {
     reconnecting = false;
@@ -1395,10 +1395,10 @@ async function tryReconnect() {
   }
   if (found) {
     reconnect = null;
-    log(`Found the board again after the ${wanted.reason}.`);
+    log(`${wanted.reason} 후 보드를 다시 찾았습니다.`);
     setBusy(true);
     try { await describeBoard(); }
-    catch (error) { report('pack', 'Could not read the board', error); }
+    catch (error) { report('pack', '보드를 읽을 수 없음', error); }
     finally { setBusy(false); }
   } else if (reconnect) {
     scheduleReconnect();
@@ -1411,11 +1411,11 @@ byId('connect').addEventListener('click', async () => {
   reconnect = null;
   try {
     await attach(await navigator.serial.requestPort());
-    log('Board connected. Asking who it is...');
+    log('보드에 연결됨. 어떤 보드인지 확인하는 중...');
     await inspectBoard();
   } catch (error) {
-    if (error.name === 'NotFoundError') log('No board was chosen.');
-    else report('pack', 'Could not connect', error);
+    if (error.name === 'NotFoundError') log('보드를 선택하지 않았습니다.');
+    else report('pack', '연결하지 못함', error);
     if (port) await releasePort();
   } finally {
     setBusy(false);
@@ -1426,7 +1426,7 @@ byId('refresh-packs').addEventListener('click', async () => {
   setBusy(true);
   clearStatus('pack');
   try { await queryInstalledPacks(); }
-  catch (error) { report('pack', 'Pack refresh failed', error); }
+  catch (error) { report('pack', '팩 새로고침 실패', error); }
   finally { setBusy(false); }
 });
 
@@ -1458,20 +1458,20 @@ byId('files').addEventListener('change', async (event) => {
     const total = items.reduce((sum, item) => sum + item.data.length, 0);
     let done = 0;
     for (const item of items) {
-      const label = `Custom files \u00b7 ${item.name.replace('mons/', '')}`;
+      const label = `직접 파일 \u00b7 ${item.name.replace('mons/', '')}`;
       await installFile(packIo, item, {
         sums: Boolean(sumSupported),
-        onProgress: (bytes) => showProgress(label, (done + bytes) / total, `${MB(done + bytes)} of ${MB(total)}`),
+        onProgress: (bytes) => showProgress(label, (done + bytes) / total, `${MB(done + bytes)} / ${MB(total)}`),
       });
       done += item.data.length;
     }
-    showProgress('Custom files complete', 1);
-    log(`${items.length} custom files installed. Pack versions are now marked unverified.`);
-    setStatus('pack', 'ok', `${items.length} custom file${items.length === 1 ? '' : 's'} installed. `
-      + 'Every pack now shows as unversioned until it is installed again.');
+    showProgress('직접 파일 전송 완료', 1);
+    log(`직접 파일 ${items.length}개를 설치했습니다. 팩 버전은 미검증으로 표시됩니다.`);
+    setStatus('pack', 'ok', `직접 파일 ${items.length}개 설치 완료. `
+      + '다시 설치할 때까지 모든 팩이 버전 미표기로 표시됩니다.');
     await queryInstalledPacks();
   } catch (error) {
-    report('pack', 'Custom file transfer failed', error);
+    report('pack', '직접 파일 전송 실패', error);
   } finally {
     setBusy(false);
   }
@@ -1490,13 +1490,13 @@ byId('backup-save').addEventListener('click', backupBeforeInstall);
 // it), and the close is done long before anyone has picked a port in the chooser.
 byId('flash-activate').addEventListener('click', () => {
   reconnect = null;
-  if (port) void releasePort('Handed to the firmware installer');
+  if (port) void releasePort('펌웨어 설치 도구로 넘김');
 });
 byId('history-clear').addEventListener('click', async () => {
-  if (!window.confirm('Delete every backup stored in this browser? The .tpsave files you downloaded are not affected.')) return;
+  if (!window.confirm('이 브라우저에 저장된 백업을 모두 지울까요? 다운로드한 .tpsave 파일은 영향받지 않습니다.')) return;
   await clearBackups();
   await renderHistory();
-  log('Browser backup history cleared.');
+  log('브라우저 백업 기록을 지웠습니다.');
 });
 byId('clear-log').addEventListener('click', () => { logElement.textContent = ''; });
 
@@ -1525,10 +1525,10 @@ byId('copy-log').addEventListener('click', async () => {
   const text = diagnostics();
   try {
     await navigator.clipboard.writeText(text);
-    log('Diagnostics copied to the clipboard, ready to paste into a bug report.');
+    log('진단 정보를 클립보드에 복사했습니다. 버그 신고에 붙여넣으면 됩니다.');
   } catch {
     downloadText('tamanaruto-diagnostics.txt', text);
-    log('The clipboard was not available, so the diagnostics were downloaded instead.');
+    log('클립보드를 사용할 수 없어 진단 정보를 파일로 다운로드했습니다.');
   }
 });
 
@@ -1548,14 +1548,14 @@ if (!('serial' in navigator)) byId('unsupported').hidden = false;
 if ('serial' in navigator) {
   navigator.serial.addEventListener('disconnect', (event) => {
     // Every granted port fires this, so a second board being unplugged is not ours.
-    if (event.target === port) void releasePort('Board disconnected');
+    if (event.target === port) void releasePort('보드 연결 끊김');
   });
   navigator.serial.addEventListener('connect', () => { if (reconnect) scheduleReconnect(300); });
 }
 // esp-web-tools' dialog fires "closed" (it bubbles) as it lets go of the port, which
 // is when the board it flashed can be found again.
 document.addEventListener('closed', (event) => {
-  if (event.target?.localName === 'ewt-install-dialog') expectBoard('', 'firmware install');
+  if (event.target?.localName === 'ewt-install-dialog') expectBoard('', '펌웨어 설치');
 });
 
 await Promise.all([loadEditions(), loadPacks()]);

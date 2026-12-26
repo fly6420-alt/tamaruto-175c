@@ -1,6 +1,7 @@
 #include "i18n.h"
 #include "pet.h"        // MED_COUNT
 #include "move_names.h"
+#include "items.h"
 #include <Preferences.h>
 
 Lang gLang = LANG_DEFAULT;
@@ -387,6 +388,33 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Toque uma para trocar",
     "Novo jutsu!",
   },
+  // ---------------- KO ----------------
+  {
+    "승급!", "냠냠!", "좋아한다!", "배고파!", "목욕할 때!", "지쳤어...", "슬퍼 보여...", "살짝 통통...", "희귀 색상!!", "기분 좋아",
+    "고마워! 잘 가", "도망갔다...", "안녕! 손 흔들며 작별...", "두루마리", "전설의 두루마리!?", "희귀 두루마리!", "두루마리를 터치...", "빛난다!", "거의 다 왔다!", "빙고북 %u/%u",
+    "%s%s Lv.%u", "%s를 놓아줄까?", "예", "아니오", "%u회", "근력 +%u", "신기록!", "최고: %u", "빠르게 터치!", "점수: %u",
+    "너무 즐거워!", "기쁨 +", "시각 설정", "시", "분", "위로 스와이프: 취소", "언어", "메달!", "대단해!", "%u일 연속!",
+    "연속 %u  최고 %u", "유대", "최애 ???", "라멘", "당고", "주먹밥", "%s   나이 %lu일", "이름 터치: 변경", "전투", "공격",
+    "방어", "속도", "무게", "근력 훈련", "메달 %d/%d", "터치: 뒤로", "이름:", "터치해서 돌아가기", "밥", "기쁨",
+    "기력", "청결", "최고 %u", "성장", "Lv.%u", "%u분 후 Lv.%u", "등급", "평생 등급", "승급 준비 완료!", "승리: %u/%u",
+    "%u시간 후 승급", "돌봄 실수: %u", "소리 켬", "소리 끔", "승급!", "%s가 말을 걸어온다...", "%s가 버려진 느낌...", "승급할까?", "그대로 두기", "작별할까?",
+    "작별하기", "함께 있기", "두루마리 선택", "스프라이트 없음", "내부 저장소에 넣으세요", "체력", "IV %u", "메뉴", "설정", "닫기",
+    "동료 %u/6", "동료", "- 비어 있음 -", "%s 합류!", "동료 가득: 교체할 대상 선택", "보내기", "능력치", "훈련", "근력", "속도",
+    "방어", "기분 좋으면 저절로 자람", "술법", "- 비어 있음 -", "술법 선택", "칸을 터치해 변경", "위력 %u", "보조", "%s 배우고 싶어함", "배우지 않기",
+    "%s의 %s!", "효과가 굉장했다!", "효과가 별로인 듯...", "효과가 없었다...", "%s 빗나갔다!", "급소에 맞았다!", "%s 쓰러졌다!", "자기 자신을 공격했다!", "%s: %s", "마비",
+    "화상", "독", "잠듦", "빙결", "혼란", "승리!", "패배...", "%s, %s를 내보낸다", "가라, %s!", "주닌 시험",
+    "인장 %u/8", "센세이", "속도 +%u", "터치: 아바타 변경", "총 %u개 획득", "쉬움", "어려움", "선택 %u/%u", "싸운다", "잠김",
+    "닌자", "%s 격파!", "새 인장!", "음량 %u", "보관함 %u/%u", "%s와 교체: 칸 선택", "보관함", "되살리기", "두루마리가 기다릴 때만", "LAN 대전",
+    "호스트", "참가", "찾는 중...", "준비 완료!", "다른 마을", "호스트 또는 참가", "상대: %u마리", "상대가 나갔다", "상대 기다리는 중...", "한 판 더",
+    "도망", "어느 마을 출신인지", "%s +%u", "더는 훈련할 수 없음", "마을 선택", "은퇴", "일찍 은퇴시킬까?", "작별 없이 떠난다", "작별 없이 떠난다", "스프라이트 없음",
+    "놓아주기", "영영 떠난다", "동료로", "동료가 되지 못한다", "가방", "가방 비어 있음", "임무", "임무: %s 출현!", "%s 도망쳤다!", "무사히 도망쳤다!",
+    "도망치지 못했다!", "%s 사용!", "%s 영입 성공!", "영입 실패!", "%s 사용", "효과가 없었다", "%s 획득!", "주도 닌자로", "함께하는 중", "밝기 %u",
+    "게임 초기화", "전부 지울까?", "닌자/인장/기록 모두 사라짐", "전체", "키운 닌자", "영입", "이색", "조건에 맞는 닌자 없음", "순번", "번호",
+    "레벨", "대담", "든든", "활발", "강인", "의욕", "차분", "오늘", "오늘 %u/%u", "오늘 돌봄 완료",
+    "배부르게 먹음", "깨끗함", "기쁨", "푹 잠", "기억력", "순서 %u", "잘 봐", "이제 너 차례", "기쁨 +%u", "보관함으로",
+    "스프라이트 받는 중", "%u개 파일", "끝나면 게임이 이어집니다", "훈련: %u", "속성", "-", "아카데미", "겐닌", "주닌", "죠닌",
+    "카게", "하나를 눌러 교체", "새 술법!",
+  },
 };
 
 // Nombres de medalla en sus tres longitudes [idioma][medalla].
@@ -397,6 +425,7 @@ static const char *const MED_NAME[LANG_COUNT][MED_COUNT] = {
   { "Lv.10", "Lv.25", "Lv.50", "ESSEN", "7 SERIE", "BINDUNG", "ENDFORM", "FIT" },
   { "Lv.10", "Lv.25", "Lv.50", "CIBO", "SERIE 7", "LEGAME", "FORMA MAX", "IN FORMA" },
   { "Niv.10", "Niv.25", "Niv.50", "COMIDA", "SEQ 7", "LACO", "FORMA MAX", "EM FORMA" },
+  { "Lv.10", "Lv.25", "Lv.50", "음식", "7일 연속", "유대", "최종 형태", "건강" },
 };
 static const char *const MED_LBL[LANG_COUNT][MED_COUNT] = {
   { "Nv10", "Nv25", "Nv50", "COMI", "7DIAS", "VINC", "TOPE", "SANO" },
@@ -405,6 +434,7 @@ static const char *const MED_LBL[LANG_COUNT][MED_COUNT] = {
   { "Lv10", "Lv25", "Lv50", "ESSEN", "7TAGE", "BND", "END", "FIT" },
   { "Lv10", "Lv25", "Lv50", "CIBO", "7GG", "LEG", "MAX", "FIT" },
   { "Niv10", "Niv25", "Niv50", "COMI", "7DIAS", "LACO", "MAX", "FIT" },
+  { "Lv10", "Lv25", "Lv50", "음식", "7일", "유대", "최종", "건강" },
 };
 static const char *const MED_DSC[LANG_COUNT][MED_COUNT] = {
   { "NIVEL 10", "NIVEL 25", "NIVEL 50", "COMIDA FAVORITA",
@@ -419,7 +449,18 @@ static const char *const MED_DSC[LANG_COUNT][MED_COUNT] = {
     "SERIE 7 GIORNI", "LEGAME MAX", "FORMA FINALE", "IN FORMA" },
   { "NIVEL 10", "NIVEL 25", "NIVEL 50", "COMIDA FAVORITA",
     "SEQ 7 DIAS", "LACO MAX", "FORMA FINAL", "EM FORMA" },
+  { "레벨 10", "레벨 25", "레벨 50", "좋아하는 음식", "7일 연속 돌봄", "유대 최대", "최종 형태", "건강 상태" },
 };
+
+// Item names shown in the bag and battle messages. Other languages keep the
+// original catalogue labels; Korean has its own row.
+static const char *const ITEM_NAMES_KO[ITEM_COUNT] = {
+  "-", "두루마리", "은 두루마리", "금 두루마리", "카게 두루마리", "연고", "병량환", "구급상자", "해독제", "권갑", "방어 조끼", "발목 추"
+};
+const char *itemName(ItemKey k) {
+  if (gLang == LANG_KO && k < ITEM_COUNT) return ITEM_NAMES_KO[k];
+  return itemEntry(k).name;
+}
 
 const char *moveName(uint8_t move) {
   if (move >= MOVE_COUNT) move = MV_NONE;

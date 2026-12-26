@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include "Arduino_GFX_Library.h"
+#include "korean_gfx.h"
 #include "TouchDrvCSTXXX.hpp"
 #include "pin_config.h"
 #include "species.h"
@@ -47,7 +48,7 @@ Arduino_DataBus *bus = new Arduino_ESP32QSPI(
 Arduino_CO5300 *panel = new Arduino_CO5300(
   bus, LCD_RESET, 0 /*rotation*/, LCD_WIDTH, LCD_HEIGHT, 6, 0, 0, 0);
 // Framebuffer completo en PSRAM: dibujamos todo y hacemos flush() (sin parpadeo)
-Arduino_Canvas *gfx = new Arduino_Canvas(LCD_WIDTH, LCD_HEIGHT, panel);
+KoreanCanvas *gfx = new KoreanCanvas(LCD_WIDTH, LCD_HEIGHT, panel);
 
 TouchDrvCST92xx touch;
 Pet pet;
@@ -677,7 +678,7 @@ int8_t btlSwapWho = -1;        // 0 = your side, 1 = the foe's, -1 = nothing due
 uint8_t btlMenu = 0;
 #define BTL_LUNGE_MS 260
 #define BTL_HIT_MS 420
-char btlMsg[6][40];
+char btlMsg[6][64];   // Korean is 3 bytes per syllable: 40 was tight for "%s, %s를 내보낸다"
 uint8_t btlMsgCount = 0;   // queued lines; a tap shows the next
 #define BTL_CELL_W 160
 #define BTL_CELL_H 54
@@ -1948,14 +1949,14 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
            m.nick[0] ? m.nick : d.name, (unsigned)m.level);
   gfx->setTextColor(d.accent);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(head) * 6, 40);
+  gfx->setCursor(CX - koreanTextWidth(head, 2) / 2, 40);
   gfx->print(head);
   char ty[24];
   if (d.type2 == T_NONE) snprintf(ty, sizeof(ty), "%s", typeName(d.type1));
   else snprintf(ty, sizeof(ty), "%s/%s", typeName(d.type1), typeName(d.type2));
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(ty) * 3, 64);
+  gfx->setCursor(CX - koreanTextWidth(ty, 1) / 2, 64);
   gfx->print(ty);
 
   for (int i = 0; i < MOVE_SLOTS; i++)
@@ -1966,7 +1967,7 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
            party.atkOf(m), party.defOf(m), party.speOf(m), party.vitOf(m));
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(st) * 3, 300);
+  gfx->setCursor(CX - koreanTextWidth(st, 1) / 2, 300);
   gfx->print(st);
 
   // Which creature you are RAISING is now a choice you can make at any time.
@@ -1984,9 +1985,9 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
                      leftOk ? UI_BAR_OK : UI_TRACK);
   gfx->drawRoundRect(PDET_L_X, PDET_BTN_Y, PDET_L_W, PDET_BTN_H, 10, UI_INK);
   gfx->setTextColor(leftOk ? UI_BG_DAY : 0x8410);
-  int leftSize = strlen(leftLbl) * 12 <= PDET_L_W - 8 ? 2 : 1;
+  int leftSize = koreanTextWidth(leftLbl, 2) <= PDET_L_W - 8 ? 2 : 1;
   gfx->setTextSize(leftSize);
-  gfx->setCursor(PDET_L_X + PDET_L_W / 2 - (int)strlen(leftLbl) * 3 * leftSize,
+  gfx->setCursor(PDET_L_X + PDET_L_W / 2 - koreanTextWidth(leftLbl, leftSize) / 2,
                  PDET_BTN_Y + PDET_BTN_H / 2 - 4 * leftSize);
   gfx->print(leftLbl);
 
@@ -1994,9 +1995,9 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
   gfx->drawRoundRect(PDET_R_X, PDET_BTN_Y, PDET_R_W, PDET_BTN_H, 10,
                      fromBox ? UI_BAR_BAD : UI_INK);
   gfx->setTextColor(UI_INK);
-  int rightSize = strlen(rightLbl) * 12 <= PDET_R_W - 8 ? 2 : 1;
+  int rightSize = koreanTextWidth(rightLbl, 2) <= PDET_R_W - 8 ? 2 : 1;
   gfx->setTextSize(rightSize);
-  gfx->setCursor(PDET_R_X + PDET_R_W / 2 - (int)strlen(rightLbl) * 3 * rightSize,
+  gfx->setCursor(PDET_R_X + PDET_R_W / 2 - koreanTextWidth(rightLbl, rightSize) / 2,
                  PDET_BTN_Y + PDET_BTN_H / 2 - 4 * rightSize);
   gfx->print(rightLbl);
 
@@ -2004,12 +2005,12 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
     const char *why = fromBox ? T(S_PARTY_FULL) : T(S_FOCUS_NOW);
     gfx->setTextColor(UI_BAR_WARN);
     gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(why) * 3, PDET_BTN_Y - 14);
+    gfx->setCursor(CX - koreanTextWidth(why, 1) / 2, PDET_BTN_Y - 14);
     gfx->print(why);
   }
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 404);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 404);
   gfx->print(T(S_BACK));
 
   // Asked before it happens, because nothing gets this creature back: it is not
@@ -2818,7 +2819,7 @@ void renderStarterSelect() {
   const char *t = T(S_CHOOSE_STARTER);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(t) * 6, 68);
+  gfx->setCursor(CX - koreanTextWidth(t, 2) / 2, 68);
   gfx->print(t);
   for (int i = 0; i < starterCountShown(pet.region); i++) {
     int16_t d = starterOf(pet.region, i);
@@ -3059,7 +3060,7 @@ void uiDrawTileDots() {
     snprintf(right, sizeof(right), "%s >", T(S_EXPLORE));
     gfx->setTextColor(ink);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - 8 - (int)strlen(left) * 12, 408);
+    gfx->setCursor(CX - 8 - koreanTextWidth(left, 2), 408);
     gfx->print(left);
     gfx->setCursor(CX + 8, 408);
     gfx->print(right);
@@ -3132,7 +3133,7 @@ void renderExplore() {
   gfx->drawRoundRect(78, 28, 310, 54, 14, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - (int)strlen(T(S_EXPLORE)) * 9, 44);
+  gfx->setCursor(CX - koreanTextWidth(T(S_EXPLORE), 3) / 2, 44);
   gfx->print(T(S_EXPLORE));
 
   drawMap(SPR_ICON_PLAY, 16, CX - 40, 88, 5, false);
@@ -3147,20 +3148,20 @@ void renderExplore() {
   gfx->print("<");
   gfx->setCursor(EXPLORE_REGION_X + EXPLORE_REGION_W - 56, EXPLORE_REGION_Y + 29);
   gfx->print(">");
-  gfx->setTextSize(strlen(region) <= 10 ? 3 : 2);
-  int regionCharHalf = strlen(region) <= 10 ? 9 : 6;
-  gfx->setCursor(CX - (int)strlen(region) * regionCharHalf,
-                 EXPLORE_REGION_Y + (strlen(region) <= 10 ? 29 : 35));
-  gfx->print(region);
+  int regionW3 = koreanTextWidth(region, 3);
+  bool regionBig = regionW3 <= 180;
+  gfx->setTextSize(regionBig ? 3 : 2);
+  gfx->setCursor(CX - (regionBig ? regionW3 : koreanTextWidth(region, 2)) / 2,
+  EXPLORE_REGION_Y + (regionBig ? 29 : 35));
 
   const char *dif = T(exploreHard ? S_HARD : S_EASY);
-  int dw = (int)strlen(dif) * 12 + 48;
+  int dw = koreanTextWidth(dif, 2) + 48;      // wider as well as taller
   if (dw < 140) dw = 140;
   gfx->fillRoundRect(CX - dw / 2, EXPLORE_DIF_Y, dw, EXPLORE_DIF_H, 12,
                      exploreHard ? UI_BAR_BAD : UI_TRACK);
   gfx->setTextColor(exploreHard ? UI_BG_DAY : UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(dif) * 6, EXPLORE_DIF_Y + 14);
+  gfx->setCursor(CX - koreanTextWidth(dif, 2) / 2, EXPLORE_DIF_Y + 14);
   gfx->print(dif);
 
   bool live = !pet.isEgg() && pet.ceremony == CER_NONE;
@@ -3170,7 +3171,7 @@ void renderExplore() {
                      16, live ? UI_INK : UI_INK_SOFT);
   gfx->setTextColor(live ? UI_WHITE : UI_INK_SOFT);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - (int)strlen(T(S_EXPLORE)) * 9, EXPLORE_BTN_Y + 24);
+  gfx->setCursor(CX - koreanTextWidth(T(S_EXPLORE), 3) / 2, EXPLORE_BTN_Y + 24);
   gfx->print(T(S_EXPLORE));
   uiChrome();
   gfx->flush();
@@ -3220,16 +3221,16 @@ void renderTransfer() {
   gfx->fillScreen(RGB565_BLACK);
   gfx->setTextColor(UI_INK_NIGHT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(T(S_XFER)) * 6, 160);
+  gfx->setCursor(CX - koreanTextWidth(T(S_XFER), 2) / 2, 160);
   gfx->print(T(S_XFER));
   char n[32];
   snprintf(n, sizeof(n), T(S_XFER_FMT), (unsigned)sdTransferFiles);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - (int)strlen(n) * 9, 212);
+  gfx->setCursor(CX - koreanTextWidth(n, 3) / 2, 212);
   gfx->print(n);
   gfx->setTextColor(UI_SCROLL_NIGHT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(T(S_XFER_HINT)) * 6, 290);
+  gfx->setCursor(CX - koreanTextWidth(T(S_XFER_HINT), 2) / 2, 290);
   gfx->print(T(S_XFER_HINT));
   gfx->flush();
 }
@@ -3357,7 +3358,7 @@ void render() {
       const char *rar = (pet.eggRarity() == R_LEGENDARIO) ? T(S_EGG_LEGEND) : T(S_EGG_RARE);
       gfx->setTextColor(pet.eggRarity() == R_LEGENDARIO ? UI_BAR_WARN : 0x4C98);
       gfx->setTextSize(2);
-      gfx->setCursor(CX - strlen(rar) * 6, 316);
+      gfx->setCursor(CX - koreanTextWidth(rar, 2) / 2, 316);
       gfx->print(rar);
     }
     char reg[24];
@@ -3365,7 +3366,7 @@ void render() {
     gfx->fillRect(0, 312, 466, 154, gNight ? UI_BG_NIGHT : UI_BG_DAY);
     gfx->setTextColor(inkColor());
     gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(reg) * 6, 344);
+    gfx->setCursor(CX - koreanTextWidth(reg, 2) / 2, 344);
     gfx->print(reg);
 
     // Which generation this egg comes from. It lives HERE rather than in the
@@ -3421,18 +3422,18 @@ void render() {
     } else {
       gfx->fillRoundRect(94, 168, 278, 152, 16, UI_WHITE);
       gfx->drawRoundRect(94, 168, 278, 152, 16, UI_INK);
-      char q[28];
+      char q[48];
       snprintf(q, sizeof(q), T(S_RELEASE_FMT), DEX_TBL[pet.speciesId].name);
       gfx->setTextColor(UI_INK);
       gfx->setTextSize(2);
-      gfx->setCursor(CX - strlen(q) * 6, 196);
+      gfx->setCursor(CX - koreanTextWidth(q, 2) / 2, 196);
       gfx->print(q);
       gfx->fillRoundRect(118, 252, 100, 52, 12, UI_BAR_OK);
       gfx->setTextColor(UI_WHITE);
-      gfx->setCursor(118 + (100 - (int)strlen(T(S_YES)) * 12) / 2, 270);
+      gfx->setCursor(118 + (100 - koreanTextWidth(T(S_YES), 2)) / 2, 270);
       gfx->print(T(S_YES));
       gfx->fillRoundRect(248, 252, 100, 52, 12, UI_BAR_BAD);
-      gfx->setCursor(248 + (100 - (int)strlen(T(S_NO)) * 12) / 2, 270);
+      gfx->setCursor(248 + (100 - koreanTextWidth(T(S_NO), 2)) / 2, 270);
       gfx->print(T(S_NO));
     }
   }
@@ -3454,7 +3455,7 @@ void render() {
       gfx->drawRoundRect(53, 176, 360, 74, 16, UI_INK);
       gfx->setTextColor(UI_WHITE);
       gfx->setTextSize(2);
-      gfx->setCursor(CX - (int)strlen(b) * 6, 206);
+      gfx->setCursor(CX - koreanTextWidth(b, 2) / 2, 206);
       gfx->print(b);
     }
   }
@@ -3611,24 +3612,24 @@ void renderSack() {
     snprintf(b, sizeof(b), T(S_HITS_FMT), sackHits);
     gfx->setTextColor(ink);
     gfx->setTextSize(4);
-    gfx->setCursor(CX - strlen(b) * 12, 150);
+    gfx->setCursor(CX - koreanTextWidth(b, 4) / 2, 150);
     gfx->print(b);
     char g[18];
     snprintf(g, sizeof(g), T(S_STR_GAIN_FMT), sackGain);
     gfx->setTextColor(UI_BAR_BAD);
     gfx->setTextSize(3);
-    gfx->setCursor(CX - strlen(g) * 9, 210);
+    gfx->setCursor(CX - koreanTextWidth(g, 3) / 2, 210);
     gfx->print(g);
     gfx->setTextSize(2);
     if (sackNewHi && sackHits > 0) {
       gfx->setTextColor(UI_BAR_WARN);
-      gfx->setCursor(CX - strlen(T(S_NEW_RECORD)) * 6, 256);
+      gfx->setCursor(CX - koreanTextWidth(T(S_NEW_RECORD), 2) / 2, 256);
       gfx->print(T(S_NEW_RECORD));
     } else {
       char r[18];
       snprintf(r, sizeof(r), T(S_RECORD_FMT), pet.strHi);
       gfx->setTextColor(ink);
-      gfx->setCursor(CX - strlen(r) * 6, 256);
+      gfx->setCursor(CX - koreanTextWidth(r, 2) / 2, 256);
       gfx->print(r);
     }
     gfx->flush();
@@ -3661,11 +3662,11 @@ void renderSack() {
   snprintf(buf, sizeof(buf), "%u", sackHits);
   gfx->setTextColor(ink);
   gfx->setTextSize(6);
-  gfx->setCursor(CX - strlen(buf) * 18, 268);
+  gfx->setCursor(CX - koreanTextWidth(buf, 6) / 2, 268);
   gfx->print(buf);
 
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_HIT_FAST)) * 6, 322);
+  gfx->setCursor(CX - koreanTextWidth(T(S_HIT_FAST), 2) / 2, 322);
   gfx->print(T(S_HIT_FAST));
 
   // barra de tiempo
@@ -3713,23 +3714,23 @@ void renderGame() {
     snprintf(buf, sizeof(buf), T(S_SCORE_FMT), gameScore);
     gfx->setTextColor(ink);
     gfx->setTextSize(4);
-    gfx->setCursor(CX - strlen(buf) * 12, 160);
+    gfx->setCursor(CX - koreanTextWidth(buf, 4) / 2, 160);
     gfx->print(buf);
     gfx->setTextSize(2);
     if (gameNewHi && gameScore > 0) {
       gfx->setTextColor(UI_BAR_WARN);
-      gfx->setCursor(CX - strlen(T(S_NEW_RECORD)) * 6, 214);
+      gfx->setCursor(CX - koreanTextWidth(T(S_NEW_RECORD), 2) / 2, 214);
       gfx->print(T(S_NEW_RECORD));
     } else {
       char rec[20];
       snprintf(rec, sizeof(rec), T(S_RECORD_FMT), pet.gameHi);
       gfx->setTextColor(ink);
-      gfx->setCursor(CX - strlen(rec) * 6, 214);
+      gfx->setCursor(CX - koreanTextWidth(rec, 2) / 2, 214);
       gfx->print(rec);
     }
     const char *msg = gameScore >= 10 ? T(S_GREAT_JOY) : T(S_PLUS_JOY);
     gfx->setTextColor(ink);
-    gfx->setCursor(CX - strlen(msg) * 6, 250);
+    gfx->setCursor(CX - koreanTextWidth(msg, 2) / 2, 250);
     gfx->print(msg);
     gfx->flush();
     return;
@@ -3743,12 +3744,12 @@ void renderGame() {
   snprintf(buf, sizeof(buf), "%u", gameScore);
   gfx->setTextColor(ink);
   gfx->setTextSize(4);
-  gfx->setCursor(CX - strlen(buf) * 12, 30);
+  gfx->setCursor(CX - koreanTextWidth(buf, 4) / 2, 30);
   gfx->print(buf);
   char rec[12];
   snprintf(rec, sizeof(rec), T(S_REC_FMT), pet.gameHi);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(rec) * 6, 76);
+  gfx->setCursor(CX - koreanTextWidth(rec, 2) / 2, 76);
   gfx->print(rec);
   for (int i = 0; i < 3; i++) {
     if (i < 3 - gameMisses) gfx->fillCircle(180 + i * 28, 104, 6, UI_BAR_BAD);
@@ -3918,13 +3919,13 @@ int uiTrainPanelHalfW() { return TRAIN_W / 2; }
 int uiMemoPads() { return MEMO_PADS; }
 int uiMemoPadR() { return MEMO_R; }
 
-static const char *const LANG_CODES[LANG_COUNT] = { "ES", "EN", "FR", "DE", "IT", "PT" };
+static const char *const LANG_CODES[LANG_COUNT] = { "ES", "EN", "FR", "DE", "IT", "PT", "KO" };
 
 // Page 0: the clock. Unchanged, minus the controls that moved to page 1.
 static void renderClockTime() {
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_SET_TIME)) * 9, 44);
+  gfx->setCursor(CX - koreanTextWidth(T(S_SET_TIME), 3) / 2, 44);
   gfx->print(T(S_SET_TIME));
 
   char t[8];
@@ -3952,7 +3953,7 @@ static void renderClockTime() {
 
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_CLOCK_CANCEL)) * 6, 410);
+  gfx->setCursor(CX - koreanTextWidth(T(S_CLOCK_CANCEL), 2) / 2, 410);
   gfx->print(T(S_CLOCK_CANCEL));
 }
 
@@ -3985,7 +3986,7 @@ static void drawStepperRow(int i, const char *fmt, uint8_t v, uint8_t vmax,
   snprintf(l, sizeof(l), fmt, (unsigned)v);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(mid + (midW - (int)strlen(l) * 12) / 2, ry + 6);
+  gfx->setCursor(mid + (midW - koreanTextWidth(l, 2)) / 2, ry + 6);
   gfx->print(l);
   const int barW = midW - 24;
   gfx->fillRoundRect(mid + 12, ry + rh - 14, barW, 8, 3, UI_TRACK);
@@ -3996,7 +3997,7 @@ static void drawStepperRow(int i, const char *fmt, uint8_t v, uint8_t vmax,
 static void renderClockOptions() {
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_SETTINGS)) * 9, 44);
+  gfx->setCursor(CX - koreanTextWidth(T(S_SETTINGS), 3) / 2, 44);
   gfx->print(T(S_SETTINGS));
 
   int rx, ry, rw, rh;
@@ -4009,7 +4010,7 @@ static void renderClockOptions() {
     gfx->drawRoundRect(rx, ry, rw, rh, 10, UI_INK);
     gfx->setTextColor(snd ? UI_BG_DAY : UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(sl) * 6, ry + rh / 2 - 8);
+    gfx->setCursor(CX - koreanTextWidth(sl, 2) / 2, ry + rh / 2 - 8);
     gfx->print(sl);
   }
   drawStepperRow(SET_VOL, T(S_VOL_FMT), audioVolume(), 10, UI_BAR_OK);
@@ -4024,7 +4025,7 @@ static void renderClockOptions() {
     snprintf(lp, sizeof(lp), "%s  %s >", T(S_LANG_LABEL), LANG_CODES[gLang]);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(lp) * 6, ry + rh / 2 - 8);
+    gfx->setCursor(CX - koreanTextWidth(lp, 2) / 2, ry + rh / 2 - 8);
     gfx->print(lp);
   }
   // reset: drawn as the destructive thing it is, and it only ever OPENS the
@@ -4035,7 +4036,7 @@ static void renderClockOptions() {
     gfx->drawRoundRect(rx, ry, rw, rh, 10, UI_BAR_BAD);
     gfx->setTextColor(UI_BAR_BAD);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(T(S_RESET)) * 6, ry + rh / 2 - 8);
+    gfx->setCursor(CX - koreanTextWidth(T(S_RESET), 2) / 2, ry + rh / 2 - 8);
     gfx->print(T(S_RESET));
   }
 }
@@ -4051,7 +4052,7 @@ void renderClock() {
   snprintf(ver, sizeof(ver), "TamaNaruto v%s", FW_VERSION);
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(ver) * 3, 436);
+  gfx->setCursor(CX - koreanTextWidth(ver, 1) / 2, 436);
   gfx->print(ver);
   // the arc scrollbar and the tile dots, so the second page advertises itself
   uiChrome();
@@ -4176,10 +4177,10 @@ void drawCelebration() {
   gfx->drawRoundRect(73, 150, 320, 96, 16, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(l1) * 9, 176);
+  gfx->setCursor(CX - koreanTextWidth(l1, 3) / 2, 176);
   gfx->print(l1);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(l2) * 6, 212);
+  gfx->setCursor(CX - koreanTextWidth(l2, 2) / 2, 212);
   gfx->print(l2);
 }
 
@@ -4190,7 +4191,7 @@ void drawMedalBadge(int x, int y, int i) {
   if (!got) gfx->drawRoundRect(x, y, 100, 24, 6, UI_TRACK);
   gfx->setTextColor(got ? UI_BG_DAY : 0x9492);
   gfx->setTextSize(2);
-  gfx->setCursor(x + (100 - (int)strlen(medalLabel(i)) * 12) / 2, y + 5);
+  gfx->setCursor(x + (100 - koreanTextWidth(medalLabel(i), 2)) / 2, y + 5);
   gfx->print(medalLabel(i));
 }
 
@@ -4203,10 +4204,10 @@ void renderCardProfile() {
   gfx->setTextColor(d.accent);
   // auto-encoge: a tamano 3 los nombres largos no caben en la franja estrecha de
   // arriba de la pantalla redonda, asi que se cortaban por el borde
-  int hlen = strlen(head);
-  int hts = (hlen <= 11) ? 3 : 2;
+  int hw3 = koreanTextWidth(head, 3);
+  int hts = (hw3 <= 198) ? 3 : 2;
   gfx->setTextSize(hts);
-  gfx->setCursor(CX - hlen * (hts == 3 ? 9 : 6), hts == 3 ? 34 : 40);
+  gfx->setCursor(CX - (hts == 3 ? hw3 : koreanTextWidth(head, 2)) / 2, hts == 3 ? 34 : 40);
   gfx->print(head);
   // the stage, under the name (and the real Digimon under a nickname)
   {
@@ -4216,7 +4217,7 @@ void renderCardProfile() {
     else snprintf(sub, sizeof(sub), "%s", stage);
     gfx->setTextColor(UI_INK_SOFT);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(sub) * 6, 64);
+    gfx->setCursor(CX - koreanTextWidth(sub, 2) / 2, 64);
     gfx->print(sub);
   }
 
@@ -4245,7 +4246,7 @@ void renderCardProfile() {
            (unsigned long)(pet.ageMinutes / 1440));
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(info) * 6, 296);
+  gfx->setCursor(CX - koreanTextWidth(info, 2) / 2, 296);
   gfx->print(info);
 
   // Its temperament, beside the food it likes -- the other thing about this
@@ -4253,12 +4254,12 @@ void renderCardProfile() {
   // from the IVs, so it costs the save nothing; see Pet::personality().
   gfx->setTextColor(DEX_TBL[pet.speciesId].accent);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(personalityName()) * 6, 320);
+  gfx->setCursor(CX - koreanTextWidth(personalityName(), 2) / 2, 320);
   gfx->print(personalityName());
 
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - strlen(T(S_RENAME_HINT)) * 3, 346);
+  gfx->setCursor(CX - koreanTextWidth(T(S_RENAME_HINT), 1) / 2, 346);
   gfx->print(T(S_RENAME_HINT));
 }
 
@@ -4266,7 +4267,7 @@ void renderCardProfile() {
 void renderCardStats() {
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_BATTLE)) * 9, 44);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BATTLE), 3) / 2, 44);
   gfx->print(T(S_BATTLE));
 
   // typing, in the accent colour of the Digimon (English in every language,
@@ -4277,7 +4278,7 @@ void renderCardStats() {
   snprintf(ty, sizeof(ty), "%s / %s", typeName(de.type1), attrName(de.attr));
   gfx->setTextColor(de.accent);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(ty) * 6, 76);
+  gfx->setCursor(CX - koreanTextWidth(ty, 2) / 2, 76);
   gfx->print(ty);
 
   // 360 de tope de barra: a nivel 73 (fin de ciclo) el stat mas alto de toda
@@ -4297,7 +4298,7 @@ void renderCardStats() {
 // reads on it. Returns its width so a caller can lay out beside it.
 int drawTypeChip(int x, int y, uint8_t type) {
   const char *nm = typeName(type);
-  int w = (int)strlen(nm) * 6 + 10;
+  int w = koreanTextWidth(nm, 1) + 10;
   gfx->fillRoundRect(x, y, w, 15, 4, typeColor(type));
   gfx->setTextSize(1);
   gfx->setTextColor(typeColorIsLight(type) ? UI_INK : UI_WHITE);
@@ -4320,7 +4321,7 @@ void drawMoveRowAt(int x, int w, int y, uint8_t mv, bool highlight, int16_t dex,
   if (!mv) {
     gfx->setTextColor(UI_INK_SOFT);
     gfx->setTextSize(2);
-    gfx->setCursor(x + w / 2 - (int)strlen(T(S_MOVE_EMPTY)) * 6, y + 17);
+    gfx->setCursor(x + w / 2 - koreanTextWidth(T(S_MOVE_EMPTY), 2) / 2, y + 17);
     gfx->print(T(S_MOVE_EMPTY));
     return;
   }
@@ -4350,7 +4351,7 @@ void drawMoveRowAt(int x, int w, int y, uint8_t mv, bool highlight, int16_t dex,
   else snprintf(pw, sizeof(pw), T(S_MOVE_PWR), m.power);
   gfx->setTextColor(stab ? DEX_TBL[dex].accent : UI_INK);
   gfx->setTextSize(1);
-  gfx->setCursor(x + w - 12 - (int)strlen(pw) * 6, y + 33);
+  gfx->setCursor(x + w - 12 - koreanTextWidth(pw, 1), y + 33);
   gfx->print(pw);
 }
 
@@ -4358,12 +4359,12 @@ void drawMoveRowAt(int x, int w, int y, uint8_t mv, bool highlight, int16_t dex,
 void renderCardMoves() {
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_MOVES)) * 9, 44);
+  gfx->setCursor(CX - koreanTextWidth(T(S_MOVES), 3) / 2, 44);
   gfx->print(T(S_MOVES));
   for (int i = 0; i < MOVE_SLOTS; i++) drawMoveRow(MOVE_ROW_Y(i), pet.moves[i], false, pet.speciesId);
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(T(S_MOVE_TAP)) * 3, 340);
+  gfx->setCursor(CX - koreanTextWidth(T(S_MOVE_TAP), 1) / 2, 340);
   gfx->print(T(S_MOVE_TAP));
 }
 
@@ -4410,7 +4411,7 @@ void renderMovePick() {
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_MOVE_PICK)) * 6, 40);
+  gfx->setCursor(CX - koreanTextWidth(T(S_MOVE_PICK), 2) / 2, 40);
   gfx->print(T(S_MOVE_PICK));
 
   uint8_t all[64];
@@ -4430,7 +4431,7 @@ void renderMovePick() {
   }
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 402);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 402);
   gfx->print(T(S_BACK));
   gfx->flush();
 }
@@ -4792,7 +4793,7 @@ static void wildGrantDrops() {
     if (!k) break;
     bag.add(k);
     wildDrops[wildDropN++] = k;
-    btlSay(T(S_FOUND_ITEM), itemEntry(k).name);
+    btlSay(T(S_FOUND_ITEM), itemName(k));
   }
 }
 
@@ -4819,7 +4820,7 @@ static void wildStoreCaught() {
 static void btlThrowBall(ItemKey k) {
   if (!bag.consume(k)) { sfxPlay(SFX_DENY); return; }
   btlMenu = 0;
-  btlSay(T(S_THREW), itemEntry(k).name);
+  btlSay(T(S_THREW), itemName(k));
   uint8_t chance = wildCaptureChance(wildTierOfDex(btlFoe.dex), btlFoe.hp,
                                      btlFoe.maxHp, btlFoe.ailment != AIL_NONE,
                                      itemEntry(k).param);
@@ -5018,7 +5019,7 @@ static void btlSide(int tx, int ty, int sx, int sy, const Combatant &c, uint8_t 
     char hp[16];
     snprintf(hp, sizeof(hp), "%u/%u", btlHpShown[who], c.maxHp);
     gfx->setTextColor(UI_INK);
-    gfx->setCursor(tx + 140 - (int)strlen(hp) * 6, ty + 28);
+    gfx->setCursor(tx + 140 - koreanTextWidth(hp, 1), ty + 28);
     gfx->print(hp);
   }
   if (c.ailment != AIL_NONE) {   // a status is the thing you most need to see
@@ -5103,14 +5104,14 @@ void renderWin() {
 
   gfx->setTextColor(UI_BAR_WARN);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_BTL_WIN)) * 9, 54);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BTL_WIN), 3) / 2, 54);
   gfx->print(T(S_BTL_WIN));
 
   char l[40];
   snprintf(l, sizeof(l), T(S_BTL_BEAT), t.name);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(l) * 6, 96);
+  gfx->setCursor(CX - koreanTextWidth(l, 2) / 2, 96);
   gfx->print(l);
 
   // the badge, large, with the hard-mode halo if that is how it was won
@@ -5139,20 +5140,20 @@ void renderWin() {
       snprintf(n, sizeof(n), "%u", (unsigned)(btlTrainer + 1));
       gfx->setTextSize(3);
       gfx->setTextColor(typeColorIsLight(tr.type) ? UI_INK : UI_WHITE);
-      gfx->setCursor(CX - (int)strlen(n) * 9, by - 11);
+      gfx->setCursor(CX - koreanTextWidth(n, 3) / 2, by - 11);
       gfx->print(n);
     }
     if (btlNewBadge) {
       gfx->setTextColor(UI_BAR_OK);
       gfx->setTextSize(2);
-      gfx->setCursor(CX - strlen(T(S_BTL_NEWBADGE)) * 6, 286);
+      gfx->setCursor(CX - koreanTextWidth(T(S_BTL_NEWBADGE), 2) / 2, 286);
       gfx->print(T(S_BTL_NEWBADGE));
     }
   }
   snprintf(l, sizeof(l), T(S_BADGES_FMT), pet.badgeCountIn(btlRegion, btlHard));
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(l) * 6, 316);
+  gfx->setCursor(CX - koreanTextWidth(l, 2) / 2, 316);
   gfx->print(l);
 
   // what the win was worth beyond the badge
@@ -5162,18 +5163,18 @@ void renderWin() {
              T(NAMES[btlTrainWhich % 3]), btlTrainGain);
     gfx->setTextColor(UI_BAR_OK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(l) * 6, 344);
+    gfx->setCursor(CX - koreanTextWidth(l, 2) / 2, 344);
     gfx->print(l);
   } else if (btlPetIn && btlTrainer >= 0) {
     gfx->setTextColor(UI_INK_SOFT);
     gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(T(S_WIN_MAXED)) * 3, 348);
+    gfx->setCursor(CX - koreanTextWidth(T(S_WIN_MAXED), 1) / 2, 348);
     gfx->print(T(S_WIN_MAXED));
   }
 
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 380);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 380);
   gfx->print(T(S_BACK));
   gfx->flush();
 }
@@ -5204,33 +5205,26 @@ void renderBattle() {
     gfx->setTextColor(UI_INK_SOFT);
     gfx->setTextSize(2);
     const char *w = T(S_LAN_WAITFOE);
-    gfx->setCursor(CX - (int)strlen(w) * 6, BTL_GRID_Y + 48);
+    gfx->setCursor(CX - koreanTextWidth(w, 2) / 2, BTL_GRID_Y + 48);
     gfx->print(w);
   } else if (btlMsgCount) {            // narration takes over the menu area
     gfx->fillRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_GRID_H, 12, UI_WHITE);
     gfx->drawRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_GRID_H, 12, UI_INK);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    char lines[3][25] = {{0}};
+    char lines[3][64] = {{0}};
     const char *p = btlMsg[0];
     uint8_t lineCount = 0;
+    // Width-aware wrap: Korean is 3 bytes per syllable and a square glyph, so
+    // the old byte-count split could cut a syllable in half. 288 px is the
+    // width 24 monospace characters used to take on this grid.
     while (*p && lineCount < 3) {
-      while (*p == ' ') p++;
-      int take = (int)strlen(p);
-      if (take > 24) take = 24;
-      if (p[take] && p[take] != ' ') {
-        int word = take;
-        while (word > 0 && p[word] != ' ') word--;
-        if (word > 0) take = word;
-      }
-      memcpy(lines[lineCount], p, take);
-      lines[lineCount][take] = 0;
-      p += take;
+      if (!koreanNextLine(&p, lines[lineCount], sizeof(lines[lineCount]), 288, 2)) break;
       lineCount++;
     }
     int firstY = BTL_GRID_Y + 18 + (3 - lineCount) * 10;
     for (uint8_t i = 0; i < lineCount; i++) {
-      gfx->setCursor(CX - (int)strlen(lines[i]) * 6, firstY + i * 24);
+      gfx->setCursor(CX - koreanTextWidth(lines[i], 2) / 2, firstY + i * 24);
       gfx->print(lines[i]);
     }
     gfx->setTextColor(UI_INK_SOFT);
@@ -5252,7 +5246,7 @@ void renderBattle() {
       gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, live ? UI_INK : 0x8410);
       gfx->setTextColor(live ? UI_INK : 0x8410);
       gfx->setTextSize(2);
-      gfx->setCursor(x + (BTL_CELL_W - (int)strlen(opt[i]) * 12) / 2, y + 19);
+      gfx->setCursor(x + (BTL_CELL_W - koreanTextWidth(opt[i], 2)) / 2, y + 19);
       gfx->print(opt[i]);
     }
   } else if (btlMenu == 3) {
@@ -5272,9 +5266,9 @@ void renderBattle() {
       gfx->fillRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, live ? UI_BG_DAY : UI_TRACK);
       gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, live ? UI_INK : 0x8410);
       gfx->setTextColor(live ? UI_INK : 0x8410);
-      gfx->setTextSize(strlen(itemEntry(k).name) <= 11 ? 2 : 1);
+      gfx->setTextSize(koreanTextWidth(itemName(k), 2) <= 132 ? 2 : 1);
       gfx->setCursor(x + 10, y + 8);
-      gfx->print(itemEntry(k).name);
+      gfx->print(itemName(k));
       gfx->setTextSize(1);
       char cnt[8];
       snprintf(cnt, sizeof(cnt), "x%u", bag.count(k));
@@ -5285,7 +5279,7 @@ void renderBattle() {
     if (!shown) {
       gfx->setTextColor(UI_INK_SOFT);
       gfx->setTextSize(1);
-      gfx->setCursor(CX - (int)strlen(T(S_BAG_EMPTY)) * 3, BTL_GRID_Y + 40);
+      gfx->setCursor(CX - koreanTextWidth(T(S_BAG_EMPTY), 1) / 2, BTL_GRID_Y + 40);
       gfx->print(T(S_BAG_EMPTY));
     }
   } else if (btlMenu == 2) {
@@ -5298,7 +5292,7 @@ void renderBattle() {
       gfx->fillRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, usable ? UI_BG_DAY : UI_TRACK);
       gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, usable ? UI_INK : 0x8410);
       gfx->setTextColor(usable ? UI_INK : 0x8410);
-      gfx->setTextSize(strlen(m.name) <= 11 ? 2 : 1);
+      gfx->setTextSize(koreanTextWidth(m.name, 2) <= 132 ? 2 : 1);
       gfx->setCursor(x + 10, y + 8);
       gfx->print(m.name);
       gfx->setTextSize(1);
@@ -5317,7 +5311,7 @@ void renderBattle() {
       if (!mv) continue;
       const char *name = moveName(mv);
       gfx->setTextColor(UI_INK);
-      gfx->setTextSize(strlen(name) <= 11 ? 2 : 1);
+      gfx->setTextSize(koreanTextWidth(name, 2) <= 132 ? 2 : 1);
       gfx->setCursor(x + 10, y + 7);
       gfx->print(name);
       // Same chip as the move list: in a fight the type IS the decision, and
@@ -5404,7 +5398,7 @@ static void drawBtlBack() {
   gfx->drawRoundRect(BTL_BACK_X, BTL_BACK_Y, BTL_BACK_W, BTL_BACK_H, 11, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(T(S_BACK)) * 6, BTL_BACK_Y + 14);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, BTL_BACK_Y + 14);
   gfx->print(T(S_BACK));
 }
 
@@ -5582,7 +5576,7 @@ static void renderPlayerBadges() {
   const char *tn = pet.trainerName[0] ? pet.trainerName : T(S_TRAINER);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - (int)strlen(tn) * 9, 40);
+  gfx->setCursor(CX - koreanTextWidth(tn, 3) / 2, 40);
   gfx->print(tn);
 
   // Pages 1 and 2 are the other versions' ladders: name them, and drop the
@@ -5591,7 +5585,7 @@ static void renderPlayerBadges() {
     const char *rn = TRAINER_SETS[playerBadgeRegion].region;
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(rn) * 6, 120);
+    gfx->setCursor(CX - koreanTextWidth(rn, 2) / 2, 120);
     gfx->print(rn);
   } else if (gShowAllAvatars) {          // emulator only: every avatar at once
     for (uint8_t i = 0; i < AVATAR_COUNT; i++)
@@ -5602,10 +5596,10 @@ static void renderPlayerBadges() {
     const char *an = AVATARS[pet.avatar % AVATAR_COUNT].name;
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(an) * 3, 143);
+    gfx->setCursor(CX - koreanTextWidth(an, 1) / 2, 143);
     gfx->print(an);
     gfx->setTextColor(UI_INK_SOFT);
-    gfx->setCursor(CX - (int)strlen(T(S_AVATAR_HINT)) * 3, 154);
+    gfx->setCursor(CX - koreanTextWidth(T(S_AVATAR_HINT), 1) / 2, 154);
     gfx->print(T(S_AVATAR_HINT));
   }
 
@@ -5645,13 +5639,13 @@ static void renderPlayerBadges() {
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
   snprintf(l, sizeof(l), T(S_STREAK_FMT), pet.streak, pet.bestStreak);
-  gfx->setCursor(CX - (int)strlen(l) * 6, 286);
+  gfx->setCursor(CX - koreanTextWidth(l, 2) / 2, 286);
   gfx->print(l);
   snprintf(l, sizeof(l), T(S_DIGIDEX_FMT), pet.registeredCount(), DEX_COUNT);
-  gfx->setCursor(CX - (int)strlen(l) * 6, 312);
+  gfx->setCursor(CX - koreanTextWidth(l, 2) / 2, 312);
   gfx->print(l);
   snprintf(l, sizeof(l), T(S_PARTY_FMT), party.count());
-  gfx->setCursor(CX - (int)strlen(l) * 6, 338);
+  gfx->setCursor(CX - koreanTextWidth(l, 2) / 2, 338);
   gfx->print(l);
 }
 
@@ -5665,7 +5659,7 @@ static void renderPlayerMedals() {
   snprintf(head, sizeof(head), T(S_MEDALS_FMT), got, MED_COUNT);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(head) * 9, 44);
+  gfx->setCursor(CX - koreanTextWidth(head, 3) / 2, 44);
   gfx->print(head);
 
   for (int i = 0; i < MED_COUNT; i++) {
@@ -5675,17 +5669,17 @@ static void renderPlayerMedals() {
     gfx->drawRoundRect(x, y, 180, 48, 10, UI_INK);
     gfx->setTextColor(g ? UI_BG_DAY : UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(x + (180 - (int)strlen(medalLabel(i)) * 12) / 2, y + 6);
+    gfx->setCursor(x + (180 - koreanTextWidth(medalLabel(i), 2)) / 2, y + 6);
     gfx->print(medalLabel(i));
     gfx->setTextSize(1);
-    gfx->setCursor(x + (180 - (int)strlen(medalDesc(i)) * 6) / 2, y + 30);
+    gfx->setCursor(x + (180 - koreanTextWidth(medalDesc(i), 1)) / 2, y + 30);
     gfx->print(medalDesc(i));
   }
   char tot[28];
   snprintf(tot, sizeof(tot), T(S_MEDALS_TOTAL_FMT), pet.totalMedals);
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(tot) * 3, 344);
+  gfx->setCursor(CX - koreanTextWidth(tot, 1) / 2, 344);
   gfx->print(tot);
 }
 
@@ -5751,13 +5745,13 @@ static void renderPlayerGoals() {
   const int done = uiGoalsMet();
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_GOALS)) * 9, 44);
+  gfx->setCursor(CX - koreanTextWidth(T(S_GOALS), 3) / 2, 44);
   gfx->print(T(S_GOALS));
   char sub[24];
   snprintf(sub, sizeof(sub), T(S_GOALS_FMT), done, GOAL_COUNT);
   gfx->setTextColor(done == GOAL_COUNT ? UI_BAR_OK : UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(sub) * 6, 76);
+  gfx->setCursor(CX - koreanTextWidth(sub, 2) / 2, 76);
   gfx->print(sub);
 
   for (int i = 0; i < GOAL_COUNT; i++) {
@@ -5800,7 +5794,7 @@ void renderPlayer() {
 
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 392);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 392);
   gfx->print(T(S_BACK));
   uiChrome();
   gfx->flush();
@@ -5866,24 +5860,24 @@ void renderSpeed() {
     snprintf(b, sizeof(b), T(S_SCORE_FMT), spdHits);
     gfx->setTextColor(ink);
     gfx->setTextSize(4);
-    gfx->setCursor(CX - strlen(b) * 12, 150);
+    gfx->setCursor(CX - koreanTextWidth(b, 4) / 2, 150);
     gfx->print(b);
     char g[20];
     snprintf(g, sizeof(g), T(S_SPD_GAIN_FMT), spdGain);
     gfx->setTextColor(UI_BAR_WARN);
     gfx->setTextSize(3);
-    gfx->setCursor(CX - strlen(g) * 9, 210);
+    gfx->setCursor(CX - koreanTextWidth(g, 3) / 2, 210);
     gfx->print(g);
     gfx->setTextSize(2);
     if (spdNewHi && spdHits > 0) {
       gfx->setTextColor(UI_BAR_WARN);
-      gfx->setCursor(CX - strlen(T(S_NEW_RECORD)) * 6, 256);
+      gfx->setCursor(CX - koreanTextWidth(T(S_NEW_RECORD), 2) / 2, 256);
       gfx->print(T(S_NEW_RECORD));
     } else {
       char r[20];
       snprintf(r, sizeof(r), T(S_RECORD_FMT), pet.spdHi);
       gfx->setTextColor(ink);
-      gfx->setCursor(CX - strlen(r) * 6, 256);
+      gfx->setCursor(CX - koreanTextWidth(r, 2) / 2, 256);
       gfx->print(r);
     }
     gfx->flush();
@@ -5918,13 +5912,13 @@ void renderSpeed() {
   snprintf(b, sizeof(b), "%u", spdHits);
   gfx->setTextColor(ink);
   gfx->setTextSize(4);
-  gfx->setCursor(CX - strlen(b) * 12, 30);
+  gfx->setCursor(CX - koreanTextWidth(b, 4) / 2, 30);
   gfx->print(b);
   // seconds left
   uint32_t left = (spdUntil > now) ? (spdUntil - now + 999) / 1000 : 0;
   snprintf(b, sizeof(b), "%us", (unsigned)left);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(b) * 6, 76);
+  gfx->setCursor(CX - koreanTextWidth(b, 2) / 2, 76);
   gfx->print(b);
   gfx->flush();
 }
@@ -6062,24 +6056,24 @@ void renderMemo() {
     snprintf(b, sizeof(b), T(S_MEMO_FMT), memoBest);
     gfx->setTextColor(ink);
     gfx->setTextSize(4);
-    gfx->setCursor(CX - strlen(b) * 12, 150);
+    gfx->setCursor(CX - koreanTextWidth(b, 4) / 2, 150);
     gfx->print(b);
     char g[22];
     snprintf(g, sizeof(g), T(S_PLUS_JOY_FMT), memoGain);
     gfx->setTextColor(C565(0xd4, 0x52, 0x7e));
     gfx->setTextSize(3);
-    gfx->setCursor(CX - strlen(g) * 9, 210);
+    gfx->setCursor(CX - koreanTextWidth(g, 3) / 2, 210);
     gfx->print(g);
     gfx->setTextSize(2);
     if (memoNewHi && memoBest > 0) {
       gfx->setTextColor(UI_BAR_WARN);
-      gfx->setCursor(CX - strlen(T(S_NEW_RECORD)) * 6, 256);
+      gfx->setCursor(CX - koreanTextWidth(T(S_NEW_RECORD), 2) / 2, 256);
       gfx->print(T(S_NEW_RECORD));
     } else {
       char r[22];
       snprintf(r, sizeof(r), T(S_RECORD_FMT), pet.memoHi);
       gfx->setTextColor(ink);
-      gfx->setCursor(CX - strlen(r) * 6, 256);
+      gfx->setCursor(CX - koreanTextWidth(r, 2) / 2, 256);
       gfx->print(r);
     }
     gfx->flush();
@@ -6129,7 +6123,7 @@ void renderMemo() {
   snprintf(c, sizeof(c), "%u", memoShowing ? memoLen : memoAt);
   gfx->setTextColor(memoWrong ? UI_BAR_BAD : ink);
   gfx->setTextSize(4);
-  gfx->setCursor(CX - strlen(c) * 12, CY - 16);
+  gfx->setCursor(CX - koreanTextWidth(c, 4) / 2, CY - 16);
   gfx->print(c);
 
   // WATCH or YOUR TURN. Without it the two halves of a round look identical and
@@ -6137,12 +6131,12 @@ void renderMemo() {
   const char *hint = memoShowing ? T(S_MEMO_WATCH) : T(S_MEMO_GO);
   gfx->setTextColor(ink);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(hint) * 6, 42);
+  gfx->setCursor(CX - koreanTextWidth(hint, 2) / 2, 42);
   gfx->print(hint);
   char rec[22];
   snprintf(rec, sizeof(rec), T(S_REC_FMT), pet.memoHi);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(rec) * 3, 74);
+  gfx->setCursor(CX - koreanTextWidth(rec, 1) / 2, 74);
   gfx->print(rec);
   gfx->flush();
 }
@@ -6238,13 +6232,13 @@ void renderPick() {
   }
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(head) * 6, 44);
+  gfx->setCursor(CX - koreanTextWidth(head, 2) / 2, 44);
   gfx->print(head);
   char sub[28];
   snprintf(sub, sizeof(sub), T(S_PICK_FMT), pickChosen(), cap);
   gfx->setTextSize(1);
   gfx->setTextColor(pickChosen() > cap ? UI_BAR_BAD : UI_TRACK);
-  gfx->setCursor(CX - (int)strlen(sub) * 3, 68);
+  gfx->setCursor(CX - koreanTextWidth(sub, 1) / 2, 68);
   gfx->print(sub);
 
   uint8_t seen = 0, drawn = 0;
@@ -6268,7 +6262,7 @@ void renderPick() {
   gfx->drawRoundRect(PICK_BACK_X, PICK_GO_Y, PICK_BTN_W, PICK_BTN_H, 12, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(PICK_BACK_X + (PICK_BTN_W - (int)strlen(T(S_BACK)) * 12) / 2,
+  gfx->setCursor(PICK_BACK_X + (PICK_BTN_W - koreanTextWidth(T(S_BACK), 2)) / 2,
                  PICK_GO_Y + 14);
   gfx->print(T(S_BACK));
   gfx->fillRoundRect(PICK_GO_X, PICK_GO_Y, PICK_BTN_W, PICK_BTN_H, 12,
@@ -6276,7 +6270,7 @@ void renderPick() {
   gfx->drawRoundRect(PICK_GO_X, PICK_GO_Y, PICK_BTN_W, PICK_BTN_H, 12, UI_INK);
   gfx->setTextColor(ok ? UI_BG_DAY : 0x8410);
   gfx->setTextSize(2);
-  gfx->setCursor(PICK_GO_X + (PICK_BTN_W - (int)strlen(T(S_FIGHT)) * 12) / 2,
+  gfx->setCursor(PICK_GO_X + (PICK_BTN_W - koreanTextWidth(T(S_FIGHT), 2)) / 2,
                  PICK_GO_Y + 14);
   gfx->print(T(S_FIGHT));
   gfx->flush();
@@ -6338,7 +6332,7 @@ void renderLan() {
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_LAN)) * 6, 44);
+  gfx->setCursor(CX - koreanTextWidth(T(S_LAN), 2) / 2, 44);
   gfx->print(T(S_LAN));
 
   const char *msg = T(S_LAN_PICK);
@@ -6355,7 +6349,7 @@ void renderLan() {
   gfx->setTextColor((lan.state == LINK_REFUSED || lan.state == LINK_LOST)
                       ? UI_BAR_BAD : UI_TRACK);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(msg) * 3, 76);
+  gfx->setCursor(CX - koreanTextWidth(msg, 1) / 2, 76);
   gfx->print(msg);
 
   if (lan.state == LINK_OFF || lan.state == LINK_REFUSED ||
@@ -6367,7 +6361,7 @@ void renderLan() {
       gfx->drawRoundRect(90, y, 286, 56, 12, UI_INK);
       gfx->setTextColor(UI_INK);
       gfx->setTextSize(2);
-      gfx->setCursor(CX - (int)strlen(lab[i]) * 6, y + 20);
+      gfx->setCursor(CX - koreanTextWidth(lab[i], 2) / 2, y + 20);
       gfx->print(lab[i]);
     }
   } else if (lan.state == LINK_READY) {
@@ -6375,18 +6369,18 @@ void renderLan() {
     if (lan.peerName[0]) {
       gfx->setTextColor(UI_INK);
       gfx->setTextSize(2);
-      gfx->setCursor(CX - (int)strlen(lan.peerName) * 6, 130);
+      gfx->setCursor(CX - koreanTextWidth(lan.peerName, 2) / 2, 130);
       gfx->print(lan.peerName);
     }
     snprintf(l, sizeof(l), T(S_LAN_VS), lan.theirsN);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(l) * 6, 150);
+    gfx->setCursor(CX - koreanTextWidth(l, 2) / 2, 150);
     gfx->print(l);
     gfx->fillRoundRect(120, 220, 226, 56, 12, UI_BAR_OK);
     gfx->drawRoundRect(120, 220, 226, 56, 12, UI_INK);
     gfx->setTextColor(UI_BG_DAY);
-    gfx->setCursor(CX - strlen(T(S_FIGHT)) * 6, 240);
+    gfx->setCursor(CX - koreanTextWidth(T(S_FIGHT), 2) / 2, 240);
     gfx->print(T(S_FIGHT));
   } else if (lan.state == LINK_DONE) {
     // Both squads are still in hand on both devices, so going again costs one
@@ -6394,19 +6388,19 @@ void renderLan() {
     if (lan.peerName[0]) {
       gfx->setTextColor(UI_INK);
       gfx->setTextSize(2);
-      gfx->setCursor(CX - (int)strlen(lan.peerName) * 6, 140);
+      gfx->setCursor(CX - koreanTextWidth(lan.peerName, 2) / 2, 140);
       gfx->print(lan.peerName);
     }
     gfx->fillRoundRect(120, 220, 226, 56, 12, UI_BG_DAY);
     gfx->drawRoundRect(120, 220, 226, 56, 12, UI_INK);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(T(S_LAN_REMATCH)) * 6, 240);
+    gfx->setCursor(CX - koreanTextWidth(T(S_LAN_REMATCH), 2) / 2, 240);
     gfx->print(T(S_LAN_REMATCH));
   }
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 392);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 392);
   gfx->print(T(S_BACK));
   gfx->flush();
 }
@@ -6489,7 +6483,7 @@ void renderGyms() {
            T(S_GYMS));
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(title) * 6, 42);
+  gfx->setCursor(CX - koreanTextWidth(title, 2) / 2, 42);
   gfx->print(title);
   // The badge count used to sit here, directly behind the difficulty pill. The
   // version chooser already shows it per version, which is where you are choosing
@@ -6497,13 +6491,13 @@ void renderGyms() {
   // difficulty pill: hard caps YOUR team to the boss's size and level, so it
   // is a different ladder with its own badges rather than a damage multiplier
   const char *dif = T(gymHard ? S_HARD : S_EASY);
-  int dw = (int)strlen(dif) * 12 + 48;      // wider as well as taller
+  int dw = koreanTextWidth(dif, 2) + 48;      // wider as well as taller
   if (dw < 120) dw = 120;
   gfx->fillRoundRect(CX - dw / 2, GYMDIF_Y, dw, GYMDIF_H, 12,
                      gymHard ? UI_BAR_BAD : UI_TRACK);
   gfx->setTextColor(gymHard ? UI_BG_DAY : UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(dif) * 6, GYMDIF_Y + 14);
+  gfx->setCursor(CX - koreanTextWidth(dif, 2) / 2, GYMDIF_Y + 14);
   gfx->print(dif);
 
   for (int i = 0; i < GYM_ROWS; i++) {
@@ -6531,7 +6525,7 @@ void renderGyms() {
     char lv[16];
     snprintf(lv, sizeof(lv), "Lv.%u x%u", top, t.count);
     gfx->setTextColor(done ? UI_BAR_OK : (open_ ? UI_INK : UI_TRACK));
-    gfx->setCursor(rx + rw - 12 - (int)strlen(lv) * 6, y + 28);
+    gfx->setCursor(rx + rw - 12 - koreanTextWidth(lv, 1), y + 28);
     gfx->print(lv);
     if (done) {
       gfx->setTextColor(UI_BAR_OK);
@@ -6543,7 +6537,7 @@ void renderGyms() {
   gfx->drawRoundRect(GYMBTN_X, GYMBTN_Y, GYMBTN_W, GYMBTN_H, 11, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(GYMBTN_X + (GYMBTN_W - (int)strlen(T(S_LAN)) * 12) / 2, GYMBTN_Y + 14);
+  gfx->setCursor(GYMBTN_X + (GYMBTN_W - koreanTextWidth(T(S_LAN), 2)) / 2, GYMBTN_Y + 14);
   gfx->print(T(S_LAN));
   uiChrome();
   gfx->flush();
@@ -6575,11 +6569,11 @@ static void drawEggRegion() {
   gfx->drawRoundRect(EGGREG_X, EGGREG_Y, EGGREG_W, EGGREG_H, 10, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(EGGREG_X + (EGGREG_W - (int)strlen(l) * 12) / 2, EGGREG_Y + 9);
+  gfx->setCursor(EGGREG_X + (EGGREG_W - koreanTextWidth(l, 2)) / 2, EGGREG_Y + 9);
   gfx->print(l);
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(T(S_EGG_REGION)) * 3, EGGREG_Y + EGGREG_H + 6);
+  gfx->setCursor(CX - koreanTextWidth(T(S_EGG_REGION), 1) / 2, EGGREG_Y + EGGREG_H + 6);
   gfx->print(T(S_EGG_REGION));
 }
 
@@ -6695,7 +6689,7 @@ static void renderRegionPick(uint8_t mode) {
   else snprintf(ttl, sizeof(ttl), T(S_DIGIDEX_FMT), pet.registeredCount(), DEX_COUNT);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(ttl) * 6, 48);
+  gfx->setCursor(CX - koreanTextWidth(ttl, 2) / 2, 48);
   gfx->print(ttl);
 
   for (uint8_t row = 0; row < RPICK_PER_PAGE; row++) {
@@ -6741,7 +6735,7 @@ static void renderRegionPick(uint8_t mode) {
     if (sub[0]) {
       gfx->setTextColor(UI_INK_SOFT);
       gfx->setTextSize(2);
-      gfx->setCursor(RPICK_X + RPICK_W - 18 - (int)strlen(sub) * 12, y + 22);
+      gfx->setCursor(RPICK_X + RPICK_W - 18 - koreanTextWidth(sub, 2), y + 22);
       gfx->print(sub);
     }
   }
@@ -6750,7 +6744,7 @@ static void renderRegionPick(uint8_t mode) {
     gfx->drawRoundRect(LANBTN_X, LANBTN_Y, LANBTN_W, LANBTN_H, 11, UI_INK);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(T(S_LAN)) * 6, LANBTN_Y + 14);
+    gfx->setCursor(CX - koreanTextWidth(T(S_LAN), 2) / 2, LANBTN_Y + 14);
     gfx->print(T(S_LAN));
   }
   if (pages > 1) {                        // dots: which page of versions this is
@@ -6764,7 +6758,7 @@ static void renderRegionPick(uint8_t mode) {
   if (mode != RPICK_FOR_START) {          // first boot has nowhere to go back to
     gfx->setTextColor(UI_INK_SOFT);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 392);
+    gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 392);
     gfx->print(T(S_BACK));
   }
   uiChrome();
@@ -6813,13 +6807,13 @@ void renderLearn() {
   // "NARUTO wants to learn" in a readable size does not fit there.
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(T(S_LEARN_NEW)) * 6, 34);
+  gfx->setCursor(CX - koreanTextWidth(T(S_LEARN_NEW), 2) / 2, 34);
   gfx->print(T(S_LEARN_NEW));
   drawMoveRowAt(LEARN_NEW_X, LEARN_NEW_W, LEARN_NEW_Y, mv, false, pet.speciesId,
                 DEX_TBL[pet.speciesId].accent);
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(T(S_LEARN_HINT)) * 6, 111);
+  gfx->setCursor(CX - koreanTextWidth(T(S_LEARN_HINT), 2) / 2, 111);
   gfx->print(T(S_LEARN_HINT));
 
   for (int i = 0; i < MOVE_SLOTS; i++) drawMoveRow(LEARN_ROW_Y(i), pet.moves[i], false, pet.speciesId);
@@ -6828,7 +6822,7 @@ void renderLearn() {
   gfx->drawRoundRect(70, LEARN_SKIP_Y, 326, 44, 12, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_LEARN_SKIP)) * 6, LEARN_SKIP_Y + 14);
+  gfx->setCursor(CX - koreanTextWidth(T(S_LEARN_SKIP), 2) / 2, LEARN_SKIP_Y + 14);
   gfx->print(T(S_LEARN_SKIP));
   gfx->flush();
 }
@@ -6842,7 +6836,7 @@ void renderCardMedals() {
   snprintf(head, sizeof(head), T(S_MEDALS_FMT), got, MED_COUNT);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(head) * 9, 48);
+  gfx->setCursor(CX - koreanTextWidth(head, 3) / 2, 48);
   gfx->print(head);
 
   for (int i = 0; i < MED_COUNT; i++) {
@@ -6869,14 +6863,14 @@ void renderCardProgress() {
   const DexEntry &d = DEX_TBL[pet.speciesId];
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_PROGRESS)) * 9, 44);
+  gfx->setCursor(CX - koreanTextWidth(T(S_PROGRESS), 3) / 2, 44);
   gfx->print(T(S_PROGRESS));
 
   // nivel grande
   char lv[10];
   snprintf(lv, sizeof(lv), T(S_LVL_FMT), pet.level());
   gfx->setTextSize(5);
-  gfx->setCursor(CX - strlen(lv) * 15, 86);
+  gfx->setCursor(CX - koreanTextWidth(lv, 5) / 2, 86);
   gfx->print(lv);
 
   // barra de progreso al siguiente nivel (1 nivel = 60 min de juego)
@@ -6889,12 +6883,12 @@ void renderCardProgress() {
   snprintf(nx, sizeof(nx), T(S_NEXT_LVL_FMT), MINUTES_PER_LEVEL - into, pet.level() + 1);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(nx) * 6, by + 32);
+  gfx->setCursor(CX - koreanTextWidth(nx, 2) / 2, by + 32);
   gfx->print(nx);
 
   // estado de evolucion
   gfx->setTextColor(UI_INK_SOFT);
-  gfx->setCursor(CX - strlen(T(S_EVO_LABEL)) * 6, 230);
+  gfx->setCursor(CX - koreanTextWidth(T(S_EVO_LABEL), 2) / 2, 230);
   gfx->print(T(S_EVO_LABEL));
   char evoBuf[28];
   const char *evo;
@@ -6921,7 +6915,7 @@ void renderCardProgress() {
     }
   }
   gfx->setTextColor(evoCol);
-  gfx->setCursor(CX - strlen(evo) * 6, 256);
+  gfx->setCursor(CX - koreanTextWidth(evo, 2) / 2, 256);
   gfx->print(evo);
 
   // the day inherited from an early retire, said out loud -- otherwise this
@@ -6929,7 +6923,7 @@ void renderCardProgress() {
   if (pet.evoPenalty()) {
     gfx->setTextSize(1);
     gfx->setTextColor(UI_BAR_WARN);
-    gfx->setCursor(CX - (int)strlen(T(S_EVO_SLOW)) * 3, 286);
+    gfx->setCursor(CX - koreanTextWidth(T(S_EVO_SLOW), 1) / 2, 286);
     gfx->print(T(S_EVO_SLOW));
     gfx->setTextSize(2);
   }
@@ -6938,13 +6932,13 @@ void renderCardProgress() {
   char ms[28];
   snprintf(ms, sizeof(ms), T(S_MISTAKES_FMT), pet.careMistakes);
   gfx->setTextColor(pet.careMistakes > 0 ? UI_BAR_BAD : UI_INK);
-  gfx->setCursor(CX - strlen(ms) * 6, 312);
+  gfx->setCursor(CX - koreanTextWidth(ms, 2) / 2, 312);
   gfx->print(ms);
   // ...and the training total, the other half of what picks the branch
   char tt[28];
   snprintf(tt, sizeof(tt), T(S_TRAIN_TOTAL_FMT), pet.trainingTotal());
   gfx->setTextColor(UI_INK);
-  gfx->setCursor(CX - strlen(tt) * 6, 338);
+  gfx->setCursor(CX - koreanTextWidth(tt, 2) / 2, 338);
   gfx->print(tt);
 }
 
@@ -6964,7 +6958,7 @@ void renderCard() {
   }
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 398);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 398);
   gfx->print(T(S_BACK));
   uiChrome();
   gfx->flush();
@@ -7016,7 +7010,7 @@ void drawMenu() {
     menuRowLabel(i, lbl, sizeof(lbl));
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(lbl) * 6, y + MENU_ROW_H / 2 - 8);
+    gfx->setCursor(CX - koreanTextWidth(lbl, 2) / 2, y + MENU_ROW_H / 2 - 8);
     gfx->print(lbl);
   }
 }
@@ -7104,7 +7098,7 @@ int uiBagRowCenterY(int i) { return BAG_ROW_Y(i) + 25; }
 // A toast over the bag: what the last item did. Not a dialog -- using a vitamin
 // is not a decision, and a confirmation for every tap would make training worse
 // than the punching bag it competes with.
-static char bagMsg[40] = "";
+static char bagMsg[64] = "";   // Korean is 3 bytes per syllable
 static uint32_t bagMsgUntil = 0;
 
 static void bagSay(const char *fmt, const char *arg) {
@@ -7140,7 +7134,7 @@ void renderBag() {
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(T(S_BAG)) * 6, 40);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BAG), 2) / 2, 40);
   gfx->print(T(S_BAG));
 
   uint8_t n = bag.distinctCount();
@@ -7148,7 +7142,7 @@ void renderBag() {
   if (bagPage >= pages) bagPage = 0;
   if (!n) {
     gfx->setTextColor(UI_INK_SOFT);
-    gfx->setCursor(CX - (int)strlen(T(S_BAG_EMPTY)) * 6, CY - 8);
+    gfx->setCursor(CX - koreanTextWidth(T(S_BAG_EMPTY), 2) / 2, CY - 8);
     gfx->print(T(S_BAG_EMPTY));
   }
   for (uint8_t i = 0; i < BAG_PER_PAGE; i++) {
@@ -7162,10 +7156,10 @@ void renderBag() {
     gfx->setTextColor(usable ? UI_INK : 0x8410);
     gfx->setTextSize(2);
     gfx->setCursor(92, y + 17);
-    gfx->print(itemEntry(k).name);
+    gfx->print(itemName(k));
     char cnt[8];
     snprintf(cnt, sizeof(cnt), "x%u", bag.count(k));
-    gfx->setCursor(374 - (int)strlen(cnt) * 12, y + 17);
+    gfx->setCursor(374 - koreanTextWidth(cnt, 2), y + 17);
     gfx->print(cnt);
   }
   // A page NUMBER, not a dot row: the catalogue is append-only and a dot per
@@ -7175,7 +7169,7 @@ void renderBag() {
     snprintf(pg, sizeof(pg), "%u/%u", bagPage + 1, pages);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(pg) * 6, 386);
+    gfx->setCursor(CX - koreanTextWidth(pg, 2) / 2, 386);
     gfx->print(pg);
   }
   if (bagMsgUntil && millis() < bagMsgUntil) {
@@ -7183,12 +7177,12 @@ void renderBag() {
     gfx->drawRoundRect(66, CY - 26, 334, 52, 12, UI_INK);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - (int)strlen(bagMsg) * 6, CY - 8);
+    gfx->setCursor(CX - koreanTextWidth(bagMsg, 2) / 2, CY - 8);
     gfx->print(bagMsg);
   }
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(T(S_BACK)) * 6, 414);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 414);
   gfx->print(T(S_BACK));
   uiChrome();
   gfx->flush();
@@ -7206,7 +7200,7 @@ void bagTap(int16_t x, int16_t y) {
     if (!bagUseOnPet(k)) { sfxPlay(SFX_DENY); bagSay("%s", T(S_ITEM_NOUSE)); return; }
     bag.consume(k);
     sfxPlay(SFX_TAP);
-    bagSay(T(S_ITEM_USED), itemEntry(k).name);
+    bagSay(T(S_ITEM_USED), itemName(k));
     return;
   }
   bagOpen = false;   // anywhere else closes, like every other list screen
@@ -7329,7 +7323,7 @@ void renderTrain() {
 
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(T(S_TRAIN)) * 6, TRAIN_Y + 20);
+  gfx->setCursor(CX - koreanTextWidth(T(S_TRAIN), 2) / 2, TRAIN_Y + 20);
   gfx->print(T(S_TRAIN));
 
   const char *lbl[TRAIN_ROWS] = { T(S_TR_ATK), T(S_TR_SPE), T(S_TR_DEF), T(S_MEMO) };
@@ -7367,7 +7361,7 @@ void renderTrain() {
 
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(T(S_TR_DEF_HINT)) * 3, TRAIN_Y + TRAIN_H - 22);
+  gfx->setCursor(CX - koreanTextWidth(T(S_TR_DEF_HINT), 1) / 2, TRAIN_Y + TRAIN_H - 22);
   gfx->print(T(S_TR_DEF_HINT));
   gfx->flush();   // without this the panel never updates and the screen freezes
 }
@@ -7438,7 +7432,7 @@ void renderBox() {
   snprintf(head, sizeof(head), T(S_BOX_FMT), party.boxCount(), BOX_SLOTS);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(head) * 6, 40);
+  gfx->setCursor(CX - koreanTextWidth(head, 2) / 2, 40);
   gfx->print(head);
   if (boxSwapFrom) {
     const PartyMon &p = party.slots[boxSwapFrom - 1];
@@ -7447,7 +7441,7 @@ void renderBox() {
              p.empty() ? "-" : (p.nick[0] ? p.nick : DEX_TBL[p.dex].name));
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(sub) * 3, PSLOT_PROMPT_Y);
+    gfx->setCursor(CX - koreanTextWidth(sub, 1) / 2, PSLOT_PROMPT_Y);
     gfx->print(sub);
   }
   for (uint8_t i = 0; i < BOX_PER_PAGE; i++) {
@@ -7467,7 +7461,7 @@ void renderBox() {
   }
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 392);
+  gfx->setCursor(CX - koreanTextWidth(T(S_BACK), 2) / 2, 392);
   gfx->print(T(S_BACK));
   uiChrome();
   gfx->flush();
@@ -7558,7 +7552,7 @@ void drawPartySlot(int i, const PartyMon &m) {
   if (m.empty()) {
     gfx->setTextColor(0x8410);
     gfx->setTextSize(2);
-    gfx->setCursor(cx - (int)strlen(T(S_PARTY_EMPTY)) * 6, cy - 8);
+    gfx->setCursor(cx - koreanTextWidth(T(S_PARTY_EMPTY), 2) / 2, cy - 8);
     gfx->print(T(S_PARTY_EMPTY));
     return;
   }
@@ -7568,18 +7562,18 @@ void drawPartySlot(int i, const PartyMon &m) {
   const char *nm = m.nick[0] ? m.nick : d.name;
   gfx->setTextColor(d.accent);
   gfx->setTextSize(1);
-  gfx->setCursor(cx - (int)strlen(nm) * 3, cy + 8);
+  gfx->setCursor(cx - koreanTextWidth(nm, 1) / 2, cy + 8);
   gfx->print(nm);
   if (m.variant) {
     gfx->setTextColor(UI_BAR_WARN);
-    gfx->setCursor(cx + (int)strlen(nm) * 3 + 3, cy + 8);
+    gfx->setCursor(cx + koreanTextWidth(nm, 1) / 2 + 3, cy + 8);
     gfx->print("*");
   }
   char lv[12];
   snprintf(lv, sizeof(lv), T(S_LVL_FMT), (unsigned)m.level);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(cx - (int)strlen(lv) * 6, cy + 20);
+  gfx->setCursor(cx - koreanTextWidth(lv, 2) / 2, cy + 20);
   gfx->print(lv);
 }
 
@@ -7592,10 +7586,10 @@ void drawPartyHub(const char *top, const char *bot, bool armed) {
   gfx->drawCircle(CX, PSLOT_CY, PSLOT_HUB_R - 1, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(top) * 6, PSLOT_CY - 14);
+  gfx->setCursor(CX - koreanTextWidth(top, 2) / 2, PSLOT_CY - 14);
   gfx->print(top);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(bot) * 3, PSLOT_CY + 10);
+  gfx->setCursor(CX - koreanTextWidth(bot, 1) / 2, PSLOT_CY + 10);
   gfx->print(bot);
 }
 
@@ -7607,7 +7601,7 @@ void renderParty() {
   snprintf(head, sizeof(head), T(S_PARTY_FMT), party.count());
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - (int)strlen(head) * 9, 42);
+  gfx->setCursor(CX - koreanTextWidth(head, 3) / 2, 42);
   gfx->print(head);
 
   // the box lives behind the hub in the middle of the ring; it also shows how
@@ -7625,7 +7619,7 @@ void renderParty() {
              b.nick[0] ? b.nick : DEX_TBL[b.dex].name);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(sw) * 3, PSLOT_PROMPT_Y);
+    gfx->setCursor(CX - koreanTextWidth(sw, 1) / 2, PSLOT_PROMPT_Y);
     gfx->print(sw);
   }
 
@@ -7635,7 +7629,7 @@ void renderParty() {
   if (partyPick) {
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(T(S_PARTY_FULL)) * 3, PSLOT_PROMPT_Y);
+    gfx->setCursor(CX - koreanTextWidth(T(S_PARTY_FULL), 1) / 2, PSLOT_PROMPT_Y);
     gfx->print(T(S_PARTY_FULL));
   }
 
@@ -7648,7 +7642,7 @@ void renderParty() {
   gfx->drawRoundRect(PARTYCLOSE_X, PARTYCLOSE_Y, PARTYCLOSE_W, PARTYCLOSE_H, 12, UI_INK);
   gfx->setTextColor(partyPick ? UI_WHITE : UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(ex) * 6, PARTYCLOSE_Y + 14);
+  gfx->setCursor(CX - koreanTextWidth(ex, 2) / 2, PARTYCLOSE_Y + 14);
   gfx->print(ex);
   uiChrome();
   gfx->flush();
@@ -7680,7 +7674,7 @@ void renderKeyboard() {
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_NAME)) * 6, 56);
+  gfx->setCursor(CX - koreanTextWidth(T(S_NAME), 2) / 2, 56);
   gfx->print(T(S_NAME));
   // buffer actual
   gfx->fillRoundRect(83, 84, 300, 40, 8, UI_WHITE);
@@ -7827,10 +7821,10 @@ void renderGallery() {
     snprintf(head, sizeof(head), "N.%03d %s%s", galleryDetail,
              pet.isVariantRegistered(galleryDetail) ? "*" : "", reg ? d.name : "???");
     gfx->setTextColor(reg ? d.accent : UI_INK);
-    int glen = strlen(head);
-    int gts = (glen <= 13) ? 3 : 2;  // auto-encoge nombres largos (no caben a t3)
+    int gw3 = koreanTextWidth(head, 3);
+    int gts = (gw3 <= 234) ? 3 : 2;  // auto-encoge nombres largos (no caben a t3)
     gfx->setTextSize(gts);
-    gfx->setCursor(CX - glen * (gts == 3 ? 9 : 6), gts == 3 ? 56 : 60);
+    gfx->setCursor(CX - (gts == 3 ? gw3 : koreanTextWidth(head, 2)) / 2, gts == 3 ? 56 : 60);
     gfx->print(head);
     if (galleryPmd.loaded) {
       // animado y a color si esta registrado; silueta estatica si no (estilo "?")
@@ -7841,7 +7835,7 @@ void renderGallery() {
     }
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(T(S_DETAIL_BACK)) * 6, 408);
+    gfx->setCursor(CX - koreanTextWidth(T(S_DETAIL_BACK), 2) / 2, 408);
     gfx->print(T(S_DETAIL_BACK));
     uiChrome();
     gfx->flush();
@@ -7861,7 +7855,7 @@ void renderGallery() {
            pet.registeredCountIn(grg.lo, grg.hi), (unsigned)GAL_SPAN);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(head) * 9, 36);
+  gfx->setCursor(CX - koreanTextWidth(head, 3) / 2, 36);
   gfx->print(head);
   // The filter, under the tally and tappable -- it has to be VISIBLE, or a filter
   // left on reads as a Digidex that lost half its entries. Says what it is
@@ -7872,7 +7866,7 @@ void renderGallery() {
     snprintf(fl, sizeof(fl), "%s %u", galleryFilterName(), (unsigned)galleryCount());
     gfx->setTextColor(galleryFilter == GFILT_ALL ? UI_INK_SOFT : UI_BAR_WARN);
     gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(fl) * 3, 66);
+    gfx->setCursor(CX - koreanTextWidth(fl, 1) / 2, 66);
     gfx->print(fl);
   }
 
@@ -7881,7 +7875,7 @@ void renderGallery() {
     // that caused it is one tap away.
     gfx->setTextColor(UI_INK_SOFT);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(T(S_FILT_NONE)) * 6, 220);
+    gfx->setCursor(CX - koreanTextWidth(T(S_FILT_NONE), 2) / 2, 220);
     gfx->print(T(S_FILT_NONE));
   }
   for (int r = 0; r < 4; r++) {
@@ -7916,7 +7910,7 @@ void renderGallery() {
   snprintf(pg, sizeof(pg), "%d/%d", galleryPage + 1, (int)galleryPages());
   gfx->setTextColor(UI_INK_SOFT);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(pg) * 6, 410);
+  gfx->setCursor(CX - koreanTextWidth(pg, 2) / 2, 410);
   gfx->print(pg);
   uiChrome();
   gfx->flush();
@@ -8009,11 +8003,11 @@ void drawHeader(const char *name, uint16_t nameColor, const char *msg) {
   drawSaveWarning();
   gfx->setTextColor(nameColor);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(name) * 9, HEADER_NAME_Y);
+  gfx->setCursor(CX - koreanTextWidth(name, 3) / 2, HEADER_NAME_Y);
   gfx->print(name);
   gfx->setTextColor(inkColor());
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(msg) * 6, 90);
+  gfx->setCursor(CX - koreanTextWidth(msg, 2) / 2, 90);
   gfx->print(msg);
 }
 
@@ -8097,17 +8091,17 @@ void drawConfirmPanel(const char *q, const char *sub1, const char *sub2,
   gfx->drawRoundRect(CONFIRM_X, CONFIRM_Y, CONFIRM_W, CONFIRM_H, 16, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(q) * 6, 176);
+  gfx->setCursor(CX - koreanTextWidth(q, 2) / 2, 176);
   gfx->print(q);
   if (sub1 || sub2) {
     gfx->setTextSize(1);
     gfx->setTextColor(subCol);
     if (sub1) {
-      gfx->setCursor(CX - (int)strlen(sub1) * 3, sub2 ? 188 : 194);
+      gfx->setCursor(CX - koreanTextWidth(sub1, 1) / 2, sub2 ? 188 : 194);
       gfx->print(sub1);
     }
     if (sub2) {
-      gfx->setCursor(CX - (int)strlen(sub2) * 3, 197);
+      gfx->setCursor(CX - koreanTextWidth(sub2, 1) / 2, 197);
       gfx->print(sub2);
     }
     gfx->setTextSize(2);
@@ -8115,11 +8109,11 @@ void drawConfirmPanel(const char *q, const char *sub1, const char *sub2,
   }
   gfx->fillRoundRect(CONFIRM_BTN_X, CONFIRM_B1_Y, CONFIRM_BTN_W, CONFIRM_BTN_H, 12, c1);
   gfx->setTextColor(t1);
-  gfx->setCursor(CX - (int)strlen(o1) * 6, CONFIRM_B1_Y + 18);
+  gfx->setCursor(CX - koreanTextWidth(o1, 2) / 2, CONFIRM_B1_Y + 18);
   gfx->print(o1);
   gfx->fillRoundRect(CONFIRM_BTN_X, CONFIRM_B2_Y, CONFIRM_BTN_W, CONFIRM_BTN_H, 12, c2);
   gfx->setTextColor(t2);
-  gfx->setCursor(CX - (int)strlen(o2) * 6, CONFIRM_B2_Y + 18);
+  gfx->setCursor(CX - koreanTextWidth(o2, 2) / 2, CONFIRM_B2_Y + 18);
   gfx->print(o2);
 }
 
@@ -8157,7 +8151,7 @@ void drawEvolveButton() {
   gfx->setTextColor(UI_WHITE);
   gfx->setTextSize(3);
   const char *t = T(S_EVO_TAP);
-  gfx->setCursor(CX - (int)strlen(t) * 9, y + h / 2 - 11);
+  gfx->setCursor(CX - koreanTextWidth(t, 3) / 2, y + h / 2 - 11);
   gfx->print(t);
 }
 
@@ -8173,7 +8167,7 @@ void drawFarewellButton() {
   snprintf(buf, sizeof(buf), T(S_FAREWELL_BTN), nm);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(buf) * 6, y + h / 2 - 8);
+  gfx->setCursor(CX - koreanTextWidth(buf, 2) / 2, y + h / 2 - 8);
   gfx->print(buf);
 }
 
@@ -8190,7 +8184,7 @@ void drawRunawayButton() {
   snprintf(buf, sizeof(buf), T(S_RUNAWAY_BTN), nm);
   gfx->setTextColor(C565(0xc8, 0xd2, 0xe0));
   gfx->setTextSize(2);
-  gfx->setCursor(CX - (int)strlen(buf) * 6, y + h / 2 - 8);
+  gfx->setCursor(CX - koreanTextWidth(buf, 2) / 2, y + h / 2 - 8);
   gfx->print(buf);
 }
 
@@ -8247,10 +8241,10 @@ void drawPet() {
   gfx->print("?");
   gfx->setTextSize(2);
   const char *l1 = T(S_NO_SPRITES);
-  gfx->setCursor(CX - (int)strlen(l1) * 6, PET_CY - 4);
+  gfx->setCursor(CX - koreanTextWidth(l1, 2) / 2, PET_CY - 4);
   gfx->print(l1);
   const char *l2 = T(S_LOAD_SPRITES);
-  gfx->setCursor(CX - (int)strlen(l2) * 6, PET_CY + 20);
+  gfx->setCursor(CX - koreanTextWidth(l2, 2) / 2, PET_CY + 20);
   gfx->print(l2);
 }
 
@@ -8527,11 +8521,11 @@ static void drawCareArc(int i, const char *label, uint8_t val) {
   gfx->setTextColor(gNight ? C565(0x0c, 0x12, 0x24) : UI_WHITE);
   static const int8_t HALO[4][2] = { { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 } };
   for (auto &o : HALO) {
-    gfx->setCursor(lx - (int)strlen(label) * 6 + o[0], ly - 8 + o[1]);
+    gfx->setCursor(lx - koreanTextWidth(label, 2) / 2 + o[0], ly - 8 + o[1]);
     gfx->print(label);
   }
   gfx->setTextColor(val < CARE_LOW ? UI_BAR_BAD : inkColor());
-  gfx->setCursor(lx - (int)strlen(label) * 6, ly - 8);
+  gfx->setCursor(lx - koreanTextWidth(label, 2) / 2, ly - 8);
   gfx->print(label);
 }
 

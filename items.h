@@ -73,6 +73,9 @@ inline bool itemValid(ItemKey k) { return k > ITEM_NONE && k < ITEM_COUNT; }
 inline const ItemEntry &itemEntry(ItemKey k) {
   return ITEM_TBL[itemValid(k) ? k : ITEM_NONE];
 }
+// Display name in the active language (Korean has its own row in i18n.cpp;
+// other languages show the catalogue label above).
+const char *itemName(ItemKey k);
 inline bool itemIsBall(ItemKey k) {
   return itemValid(k) && itemEntry(k).category == IC_BALL;
 }

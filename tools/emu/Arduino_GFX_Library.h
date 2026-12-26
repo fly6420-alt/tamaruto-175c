@@ -30,12 +30,10 @@ public:
   int16_t _w, _h;
   Arduino_CO5300 *_panel;
   std::vector<uint16_t> fb;
-  int16_t cx = 0, cy = 0;
-  uint16_t textColor = 0xFFFF;
-  uint8_t textSize = 1;
   volatile bool frameReady = false;
 
-  Arduino_Canvas(int16_t w, int16_t h, Arduino_CO5300 *p)
+  Arduino_Canvas(int16_t w, int16_t h, Arduino_CO5300 *p,
+                 int16_t = 0, int16_t = 0, uint8_t = 0)
       : _w(w), _h(h), _panel(p), fb(w * h, 0) {}
 
   bool begin(uint32_t = 0) { return true; }
@@ -137,24 +135,43 @@ public:
   }
 
   // --- text: the classic 5x7 glyphs, 6*size advance, same as Adafruit_GFX ---
-  void setTextColor(uint16_t c) { textColor = c; }
-  void setTextSize(uint8_t s) { textSize = s ? s : 1; }
-  void setCursor(int16_t x, int16_t y) { cx = x; cy = y; }
+  // Mirrors the real Arduino_GFX protected text fields and virtual write() so
+  // KoreanCanvas (UTF-8 Hangul over the classic ASCII font) compiles and
+  // renders pixel-identically in the desktop harness.
+protected:
+  int16_t cursor_x = 0, cursor_y = 0;
+  uint16_t textcolor = 0xFFFF, textbgcolor = 0xFFFF;
+  uint8_t textsize_x = 1, textsize_y = 1;
+  bool wrap = false;
+  int16_t _min_text_x = 0, _max_text_x = 32767;
+
+public:
+  void setTextColor(uint16_t c) { textcolor = textbgcolor = c; }
+  void setTextColor(uint16_t c, uint16_t bg) { textcolor = c; textbgcolor = bg; }
+  void setTextSize(uint8_t s) { textsize_x = textsize_y = s ? s : 1; }
+  void setTextSize(uint8_t sx, uint8_t sy) { textsize_x = sx ? sx : 1; textsize_y = sy ? sy : 1; }
+  void setCursor(int16_t x, int16_t y) { cursor_x = x; cursor_y = y; }
+  void setTextWrap(bool w) { wrap = w; }
 
   void drawChar(char ch, int x, int y) {
     const uint8_t *g = GLCD_FONT + (uint8_t)ch * 5;
     for (int i = 0; i < 5; i++) {
       uint8_t line = g[i];
       for (int j = 0; j < 8; j++, line >>= 1)
-        if (line & 1) fillRect(x + i * textSize, y + j * textSize, textSize, textSize, textColor);
+        if (line & 1) fillRect(x + i * textsize_x, y + j * textsize_y, textsize_x, textsize_y, textcolor);
     }
   }
-  void print(char ch) {
-    if (ch == '\n') { cy += 8 * textSize; cx = 0; return; }
-    drawChar(ch, cx, cy);
-    cx += 6 * textSize;
+  void writeFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c) { fillRect(x, y, w, 1, c); }
+  void writeFillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) { fillRect(x, y, w, h, c); }
+  virtual size_t write(uint8_t c) {
+    if (c == '\n') { cursor_x = _min_text_x; cursor_y += textsize_y * 8; return 1; }
+    if (c == '\r') return 1;
+    drawChar((char)c, cursor_x, cursor_y);
+    cursor_x += textsize_x * 6;
+    return 1;
   }
-  void print(const char *s) { while (*s) print(*s++); }
+  void print(char ch) { write((uint8_t)ch); }
+  void print(const char *s) { while (*s) write((uint8_t)*s++); }
   template <typename... A> void printf(const char *f, A... a) {
     char buf[256];
     snprintf(buf, sizeof(buf), f, a...);

@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import game_data as D
 
-LANGS = ['ES', 'EN', 'FR', 'DE', 'IT', 'PT']   # must match the firmware's Lang enum
+LANGS = ['ES', 'EN', 'FR', 'DE', 'IT', 'PT', 'KO']   # must match the firmware's Lang enum
 
 
 def ident(name):
@@ -41,9 +41,13 @@ def main():
             sys.exit('%s: power 0' % name)
         if (eff == D.EF_STAGE) != bool(mask):
             sys.exit('%s: EF_STAGE and statMask disagree' % name)
-        for v in localized(m):
-            if not v.isascii() or len(v) > 23:
+        for li, v in enumerate(localized(m)):
+            # KO uses Hangul (3 bytes per syllable in UTF-8): allow non-ASCII
+            # there, bound by byte length so the battle text buffers still fit.
+            if (LANGS[li] != 'KO' and not v.isascii()) or len(v.encode('utf-8')) > 23:
                 sys.exit('%s: bad localized name %r' % (name, v))
+            if LANGS[li] == 'KO' and not v.isascii() and len(v.encode('utf-8')) > 23:
+                sys.exit('%s: Korean move name too long: %r' % (name, v))
     assert D.MOVES[-1][0] == 'STRUGGLE', 'STRUGGLE stays last: it is the fallback'
 
     idx = {m[0]: i + 1 for i, m in enumerate(D.MOVES)}

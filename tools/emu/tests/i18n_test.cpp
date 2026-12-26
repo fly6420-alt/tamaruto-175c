@@ -20,11 +20,44 @@ void sfxPlay(uint8_t) {}
 #endif
 #include "i18n.h"
 #include "moves.h"
+#include "korean_font_data.h"
 #include <cstdio>
 #include <cstring>
 
 // STRINGS is file-static, so go through the same accessor the firmware uses.
-static const char *LANG[] = { "ES", "EN", "FR", "DE", "IT", "PT" };
+static const char *LANG[] = { "ES", "EN", "FR", "DE", "IT", "PT", "KO" };
+
+// Hangul syllables are UTF-8 in the Korean row; every one of them must
+// exist in the generated bitmap font, otherwise it renders as '?'.
+static bool inKoreanFont(uint32_t cp) {
+  int lo = 0, hi = (int)KO_GLYPH_COUNT - 1;
+  while (lo <= hi) {
+    int mid = (lo + hi) / 2;
+    uint32_t v = KO_CODEPOINTS[mid];
+    if (v == cp) return true;
+    if (v < cp) lo = mid + 1; else hi = mid - 1;
+  }
+  return false;
+}
+
+// Returns 0 when the string is renderable: ASCII for the classic 5x7
+// font, or Hangul covered by korean_font_data.h for KO.
+static int badGlyph(const char *s, bool korean) {
+  const unsigned char *p = (const unsigned char *)s;
+  while (*p) {
+    if (*p < 0x80) { p++; continue; }
+    if (!korean) return 1;
+    uint32_t cp; int n;
+    if ((*p & 0xE0) == 0xC0) { cp = *p & 0x1F; n = 2; }
+    else if ((*p & 0xF0) == 0xE0) { cp = *p & 0x0F; n = 3; }
+    else if ((*p & 0xF8) == 0xF0) { cp = *p & 0x07; n = 4; }
+    else return 1;
+    for (int i = 1; i < n; i++) { if ((p[i] & 0xC0) != 0x80) return 1; cp = (cp << 6) | (p[i] & 0x3F); }
+    if (!inKoreanFont(cp)) return 1;
+    p += n;
+  }
+  return 0;
+}
 
 int main() {
   int bad = 0;
@@ -33,8 +66,9 @@ int main() {
       setLang((Lang)l);
       const char *v = T((StrId)s);
       if (!v) { printf("NULL  %s index %d\n", LANG[l], s); bad++; continue; }
-      for (const unsigned char *p = (const unsigned char *)v; *p; p++)
-        if (*p > 0x7F) { printf("NON-ASCII  %s index %d: \"%s\"\n", LANG[l], s, v); bad++; break; }
+      if (badGlyph(v, l == LANG_KO)) {
+        printf("BAD GLYPH  %s index %d: \"%s\"\n", LANG[l], s, v); bad++;
+      }
     }
   for (int l = 0; l < LANG_COUNT; l++) {
     int translated = 0;
@@ -42,8 +76,9 @@ int main() {
     for (int move = 0; move < MOVE_COUNT; move++) {
       const char *value = moveName((uint8_t)move);
       if (!value) { printf("NULL MOVE  %s index %d\n", LANG[l], move); bad++; continue; }
-      for (const unsigned char *p = (const unsigned char *)value; *p; p++)
-        if (*p > 0x7F) { printf("NON-ASCII MOVE  %s index %d: \"%s\"\n", LANG[l], move, value); bad++; break; }
+      if (badGlyph(value, l == LANG_KO)) {
+        printf("BAD GLYPH MOVE  %s index %d: \"%s\"\n", LANG[l], move, value); bad++;
+      }
       if (move && strcmp(value, MOVE_TBL[move].name)) translated++;
       if (strlen(value) > 23) { printf("LONG MOVE  %s index %d: \"%s\"\n", LANG[l], move, value); bad++; }
     }
@@ -53,7 +88,7 @@ int main() {
     if (l != LANG_EN && !translated) { printf("%s move table silently fell back to English\n", LANG[l]); bad++; }
   }
   static const char *EMBER[LANG_COUNT] = {
-    "PATADA", "KICK", "COUP DE PIED", "TRITT", "CALCIO", "CHUTE"
+    "PATADA", "KICK", "COUP DE PIED", "TRITT", "CALCIO", "CHUTE", "발차기"
   };
   for (int l = 0; l < LANG_COUNT; l++) {
     setLang((Lang)l);

@@ -266,21 +266,22 @@ ROSTER = [r[:8] + ([ALIAS.get(m, m) for m in r[8]],) for r in ROSTER]
 
 # Basic moves, localised. Jutsu keep their Japanese names in every language,
 # which is also how the series handles them.
-# Order: ES, EN, FR, DE, IT, PT. ASCII only (the bitmap font has no accents).
+# Order: ES, EN, FR, DE, IT, PT, KO. The first six are ASCII only (the
+# 5x7 bitmap font has no accents); KO uses the Hangul bitmap font.
 GENERIC_NAMES = {
-    'SHURIKEN':     ['SHURIKEN',      'SHURIKEN',      'SHURIKEN',      'SHURIKEN',      'SHURIKEN',      'SHURIKEN'],
-    'KUNAI':        ['KUNAI',         'KUNAI',         'KUNAI',         'KUNAI',         'KUNAI',         'KUNAI'],
-    'TRITT':        ['PATADA',        'KICK',          'COUP DE PIED',  'TRITT',         'CALCIO',        'CHUTE'],
-    'SHUNSHIN':     ['SHUNSHIN',      'SHUNSHIN',      'SHUNSHIN',      'SHUNSHIN',      'SHUNSHIN',      'SHUNSHIN'],
-    'FAUSTHIEB':    ['PUNETAZO',      'PUNCH',         'COUP DE POING', 'FAUSTHIEB',     'PUGNO',         'SOCO'],
-    'WIRBELTRITT':  ['PATADA GIRO',   'SPIN KICK',     'COUP TOURNANT', 'WIRBELTRITT',   'CALCIO ROTANTE', 'CHUTE GIRATORIO'],
-    'CHAKRA-STOSS': ['GOLPE CHAKRA',  'CHAKRA BURST',  'CHOC CHAKRA',   'CHAKRA-STOSS',  'COLPO CHAKRA',  'GOLPE CHAKRA'],
-    'BLOCK':        ['BLOQUEO',       'BLOCK',         'PARADE',        'BLOCK',         'PARATA',        'BLOQUEIO'],
-    'CHAKRA LADEN': ['CARGAR CHAKRA', 'CHARGE CHAKRA', 'CHARGE CHAKRA', 'CHAKRA LADEN',  'CARICA CHAKRA', 'CARREGAR CHAKRA'],
-    'FOKUS':        ['CONCENTRACION', 'FOCUS',         'CONCENTRATION', 'FOKUS',         'CONCENTRAZIONE', 'FOCO'],
-    'DROHEN':       ['INTIMIDAR',     'INTIMIDATE',    'INTIMIDATION',  'DROHEN',        'INTIMIDIRE',    'INTIMIDAR'],
-    'HEILPILLE':    ['PILDORA',       'SOLDIER PILL',  'PILULE',        'HEILPILLE',     'PILLOLA',       'PILULA'],
-    'STRUGGLE':     ['FORCEJEO',      'STRUGGLE',      'LUTTE',         'VERZWEIFLUNG',  'SCONTRO',       'DEBATER'],
+    'SHURIKEN': ['SHURIKEN',      'SHURIKEN',      'SHURIKEN',      'SHURIKEN',      'SHURIKEN',      'SHURIKEN', '수리검'],
+    'KUNAI': ['KUNAI',         'KUNAI',         'KUNAI',         'KUNAI',         'KUNAI',         'KUNAI', '쿠나이'],
+    'TRITT': ['PATADA',        'KICK',          'COUP DE PIED',  'TRITT',         'CALCIO',        'CHUTE', '발차기'],
+    'SHUNSHIN': ['SHUNSHIN',      'SHUNSHIN',      'SHUNSHIN',      'SHUNSHIN',      'SHUNSHIN',      'SHUNSHIN', '순신'],
+    'FAUSTHIEB': ['PUNETAZO',      'PUNCH',         'COUP DE POING', 'FAUSTHIEB',     'PUGNO',         'SOCO', '주먹'],
+    'WIRBELTRITT': ['PATADA GIRO',   'SPIN KICK',     'COUP TOURNANT', 'WIRBELTRITT',   'CALCIO ROTANTE', 'CHUTE GIRATORIO', '회전 발차기'],
+    'CHAKRA-STOSS': ['GOLPE CHAKRA',  'CHAKRA BURST',  'CHOC CHAKRA',   'CHAKRA-STOSS',  'COLPO CHAKRA',  'GOLPE CHAKRA', '차크라 충격'],
+    'BLOCK': ['BLOQUEO',       'BLOCK',         'PARADE',        'BLOCK',         'PARATA',        'BLOQUEIO', '방어'],
+    'CHAKRA LADEN': ['CARGAR CHAKRA', 'CHARGE CHAKRA', 'CHARGE CHAKRA', 'CHAKRA LADEN',  'CARICA CHAKRA', 'CARREGAR CHAKRA', '차크라 모으기'],
+    'FOKUS': ['CONCENTRACION', 'FOCUS',         'CONCENTRATION', 'FOKUS',         'CONCENTRAZIONE', 'FOCO', '집중'],
+    'DROHEN': ['INTIMIDAR',     'INTIMIDATE',    'INTIMIDATION',  'DROHEN',        'INTIMIDIRE',    'INTIMIDAR', '위협'],
+    'HEILPILLE': ['PILDORA',       'SOLDIER PILL',  'PILULE',        'HEILPILLE',     'PILLOLA',       'PILULA', '병량환'],
+    'STRUGGLE': ['FORCEJEO',      'STRUGGLE',      'LUTTE',         'VERZWEIFLUNG',  'SCONTRO',       'DEBATER', '발버둥'],
 }
 
 # Basic moves by rank, as (move, level offset from the rank's entry level).

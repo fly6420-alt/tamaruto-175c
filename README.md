@@ -27,6 +27,7 @@ Du ziehst einen Ninja aus Konoha, Suna, Kiri oder Oto groß, gehst auf **Mission
 | 플래시 | 16MB | **32MB** (`boards/175c/partitions.csv`: nvs 0x9000 20KB / app0 0x10000 4MB / sprites 0x410000 16MB / coredump 0x1410000) |
 | OLED 전원 | AXP2101 BLDO1 3.3V | VCC3V3 직결 — BLDO1 미변경 |
 | PWR 버튼 | AXP2101 PEK IRQ | **GPIO3** 감지(HIGH=눌림) + AXP2101 4초 하드웨어 전원차단 유지 |
+| UI 언어 | 6개 언어(기본 영어) | **한국어 기본(KO)** + 원본 6개 언어 전환 가능 — Noto Sans KR 1비트 서브셋(301자, 12/16/24/32px) 내장 |
 
 참고: `ccs21/TamaPoke_Piggy_Kor`의 `pin_config.h`는 1.75C의 LCD/터치 리셋을 둘 다 GPIO2로 적고 있으나, Waveshare 공식 1.75C `pin_config.h`·회로도·Zephyr 보드 문서·arduino-esp32 보드 정의·상위 TamaPoke 1.75C 포팅 문서가 모두 LCD_RESET=GPIO1, TP_RESET=GPIO2로 일치하므로 공식 핀을 따랐습니다.
 
@@ -35,8 +36,8 @@ Du ziehst einen Ninja aus Konoha, Suna, Kiri oder Oto groß, gehst auf **Mission
 **A. 웹 설치 페이지 (Chrome/Edge, PC 또는 안드로이드 폰):** <https://fly6420-alt.github.io/tamaruto-175c/web/>
 
 1. 보드를 USB-C 데이터 케이블로 연결합니다.
-2. **Install firmware** → 포트 선택. 이미 게임을 키운 보드라면 **Back up save** 먼저; 업데이트 시 **Erase device**는 체크하지 마세요(세이브는 NVS에 남습니다).
-3. 펌웨어 설치가 끝나면 페이지의 **Connect board**로 다시 연결한 뒤 **Sync village packs**에서 원하는 마을(Konoha/Suna/Kiri/Oto)을 선택해 **Install selected**. 스프라이트가 USB로 내부 LittleFS(`sprites` 파티션)에 업로드됩니다. microSD는 필요 없습니다.
+2. **펌웨어 설치** → 포트 선택. 이미 게임을 키운 보드라면 **세이브 백업** 먼저; 업데이트 시 **Erase device**는 체크하지 마세요(세이브는 NVS에 남습니다).
+3. 펌웨어 설치가 끝나면 페이지의 **보드 연결**로 다시 연결한 뒤 **마을 팩 동기화**에서 원하는 마을(Konoha/Suna/Kiri/Oto)을 선택해 **선택 항목 설치**. 스프라이트가 USB로 내부 LittleFS(`sprites` 파티션)에 업로드됩니다. microSD는 필요 없습니다.
 
 **B. 파일 직접 굽기 (`esptool`):** Actions 아티팩트 또는 `web/firmware/`에서 파일을 받아 빈 보드에:
 
@@ -60,20 +61,20 @@ Arduino IDE: ESP32S3 Dev Module, Flash 32MB, PSRAM OPI PSRAM, USB CDC On Boot En
 ### 용량
 
 - 마을 팩 4개 해제 시: 67개 파일, **8,835,723 바이트 (8.4 MiB)** → 16 MiB LittleFS 파티션에 들어가고 약 7.5 MiB 여유.
-- 앱 파티션 4 MB 안에 빌드된 `app.bin`이 들어갑니다(CI 검증).
+- 앱 파티션 4 MB 안에 빌드된 `app.bin`이 들어갑니다: 1,764,144 bytes = 1.68 MiB (`app0` 4,194,304 bytes 대비 약 42%, 한글 폰트 비트맵 75,250 bytes 포함; CI 검증).
 
 ### 검증 상태
 
-- ✅ **CI 검증:** 1.75C 펌웨어 컴파일(ESP32 core 3.3.11, Flash 32M/custom partitions), 파티션 테이블 일치·앱 크기 검사, 1.75C 빌드 스크립트, 16MB LittleFS 이미지 생성, 에뮬레이터/네이티브 테스트 스위트, 웹 설치 페이지 검사(check_installer / check_savefile / check_packs).
-- ⚠️ **실물 1.75C에서 아직 확인 필요 (보드 도착 후):** ① 화면 방향·터치 좌표(`setMirrorXY(true,true)`), ② ES8311 사운드(I2S MCLK=GPIO16), ③ 소프트웨어 RTC 드리프트와 리셋/완전 방전 후 동작, ④ 배터리 잔량·충전 표시(AXP2101), ⑤ PWR 버튼: 짧게(화면 on/off) / 2.5초 이상 길게(저장 flush) / 4초 하드웨어 전원차단, ⑥ USB 시리얼 `PUT`/`SUM`/`PACKS`로 스프라이트 업로드.
+- ✅ **CI 검증:** 1.75C 펌웨어 컴파일(ESP32 core 3.3.11, Flash 32M/custom partitions), 파티션 테이블 일치·앱 크기 검사, 1.75C 빌드 스크립트, 16MB LittleFS 이미지 생성, 에뮬레이터/네이티브 테스트 스위트(51개 스위트, 한국어 문자열 글리프 커버리지 검사 `i18n_test` 포함), 웹 설치 페이지 검사(check_installer / check_savefile / check_packs).
+- ⚠️ **실물 1.75C에서 아직 확인 필요 (보드 도착 후):** ① 화면 방향·터치 좌표(`setMirrorXY(true,true)`), ② ES8311 사운드(I2S MCLK=GPIO16), ③ 소프트웨어 RTC 드리프트와 리셋/완전 방전 후 동작, ④ 배터리 잔량·충전 표시(AXP2101), ⑤ PWR 버튼: 짧게(화면 on/off) / 2.5초 이상 길게(저장 flush) / 4초 하드웨어 전원차단, ⑥ USB 시리얼 `PUT`/`SUM`/`PACKS`로 스프라이트 업로드, ⑦ **한국어 UI 실물 가독성·레이아웃**(12/16/24px 한글 글리프의 줄간격·버튼 폭; 에뮬레이터 픽셀 덤프로만 확인함).
 
 ### 한계
 
-- 한국어 UI는 포함하지 않았습니다(원본과 동일하게 영어·독일어·스페인어·프랑스어·이탈리아어·포르투갈어 6개 언어). 원하시면 i18n 문자열 표에 한국어를 추가하는 별도 작업으로 붙일 수 있습니다.
+- **한국어 UI:** 게임 UI 문자열 233개, 메달 8종, 아이템 12종, 술법 일반 공격 13종, 웹 설치 페이지까지 한국어화했고 기본 언어가 한국어입니다(설정 → 언어에서 원본 6개 언어로 전환 가능). 자유롭게 조합하는 명사 — 닌자/마을 이름(나루토·코노하 등), 속성명(WIND·FIRE...), 아바타 이름, 기술 고유명(라센간 등) — 은 원문 표기를 유지합니다. 한글 폰트는 실제 한국어 문자열에 쓰인 301자만 담은 서브셋이라, 나중에 새 한국어 문구를 추가하면 `python3 tools/gen_korean_font.py`로 폰트를 다시 만들어야 합니다(없는 글자는 `?`로 표시).
 - 1.75C에는 PCF85063이 없어 **완전 방전/배터리 분리 후에는 시각이 초기화**됩니다. 원본 코드에 Wi-Fi 시각 동기화 기능이 없어 NTP 동기화는 넣지 않았습니다.
 - 원본 1.75 빌드 경로(`TAMANARUTO_BOARD_175C=0`, 기본값)는 유지했습니다. 다만 이 저장소의 웹 설치 페이지·배포물은 1.75C용입니다.
 
-**English (short):** This fork ports TamaNaruto v1.2.0 to the Waveshare ESP32-S3-Touch-AMOLED-1.75C (32 MB flash, no microSD, no PCF85063): official 1.75C pins (LCD_RST GPIO1, TP_RST GPIO2, I2S_MCLK GPIO16), sprites in a 16 MB internal LittleFS `sprites` partition (67 files, 8.84 MB), software RTC retained in RTC no-init memory, PWR key on GPIO3, AXP2101 4 s power-off kept. CI compiles the 1.75C firmware, checks the partition table and app size, builds the 16 MB LittleFS sprite image, and runs the emulator/native suites and web checks. Physical-board items (panel orientation/touch, audio, soft-RTC drift, battery reading, PWR key, USB sprite upload) are untested until a board is on hand.
+**English (short):** This fork ports TamaNaruto v1.2.0 to the Waveshare ESP32-S3-Touch-AMOLED-1.75C (32 MB flash, no microSD, no PCF85063): official 1.75C pins (LCD_RST GPIO1, TP_RST GPIO2, I2S_MCLK GPIO16), sprites in a 16 MB internal LittleFS `sprites` partition (67 files, 8.84 MB), software RTC retained in RTC no-init memory, PWR key on GPIO3, AXP2101 4 s power-off kept. **Korean UI** is the default language (`LANG_KO`): all 233 UI strings, medals, items, generic move names and the web installer are Korean, rendered with a generated 1-bit Noto Sans KR subset (301 glyphs at 12/16/24/32 px, 75 KB in flash) via `KoreanCanvas` (`korean_gfx.h`); the original six languages remain selectable. CI compiles the 1.75C firmware, checks the partition table and app size, builds the 16 MB LittleFS sprite image, and runs the emulator/native suites (including Korean glyph coverage) and web checks. Physical-board items (panel orientation/touch, audio, soft-RTC drift, battery reading, PWR key, USB sprite upload, Korean text legibility) are untested until a board is on hand.
 
 ---
 

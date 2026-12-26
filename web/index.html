@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f1e8">
-  <title>TamaNaruto - Installer</title>
+  <title>TamaNaruto - 설치 도구</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,42 +19,42 @@
   <main class="shell">
     <section class="intro" aria-labelledby="page-title">
       <div class="intro-copy">
-        <p class="eyebrow">Firmware and sprite manager</p>
-        <h1 id="page-title">Build your TamaNaruto.</h1>
-        <p>Flash the board, install only the villages you want, and keep a restorable copy of your sensei, ninja, party, box, seals, and settings. Built for the Waveshare ESP32-S3-Touch-AMOLED-1.75C: sprites live in internal flash, no microSD card needed.</p>
+        <p class="eyebrow">펌웨어 및 스프라이트 관리</p>
+        <h1 id="page-title">나만의 TamaNaruto 만들기</h1>
+        <p>보드에 펌웨어를 굽고, 원하는 마을만 설치하고, 센세이·닌자·동료·보관함·인장·설정까지 되살릴 수 있는 백업을 보관하세요. Waveshare ESP32-S3-Touch-AMOLED-1.75C용: 스프라이트가 내부 플래시에 들어가므로 microSD 카드가 필요 없습니다.</p>
         <div class="compatibility">
           <span class="signal signal-ready" aria-hidden="true"></span>
-          Chrome or Edge on macOS, Windows, or Linux
+          macOS, Windows, Linux의 Chrome 또는 Edge
         </div>
       </div>
-      <div class="device-preview" aria-label="TamaNaruto running on its round display">
-        <img src="../docs/screens/main.png" alt="TamaNaruto main pet screen">
-        <img src="../docs/screens/player.png" alt="TamaNaruto sensei screen">
+      <div class="device-preview" aria-label="둥근 화면에서 실행 중인 TamaNaruto">
+        <img src="../docs/screens/main.png" alt="TamaNaruto 메인 화면">
+        <img src="../docs/screens/player.png" alt="TamaNaruto 센세이 화면">
       </div>
     </section>
 
     <div class="notice notice-error" id="unsupported" hidden>
       <i data-lucide="circle-alert" aria-hidden="true"></i>
-      <div><strong>Web Serial is not available.</strong> Open this page in desktop Chrome or Edge.</div>
+      <div><strong>Web Serial을 사용할 수 없습니다.</strong> 데스크톱 Chrome 또는 Edge에서 이 페이지를 여세요.</div>
     </div>
 
     <section class="work-section" aria-labelledby="firmware-title">
       <header class="section-heading">
         <span class="step-number">01</span>
         <div>
-          <p class="eyebrow">Board firmware</p>
-          <h2 id="firmware-title">Choose a version and flash</h2>
+          <p class="eyebrow">보드 펌웨어</p>
+          <h2 id="firmware-title">버전을 고르고 굽기</h2>
         </div>
       </header>
 
       <div class="edition-grid" id="editions" aria-live="polite">
-        <p class="muted">Loading firmware catalogue...</p>
+        <p class="muted">펌웨어 목록 불러오는 중...</p>
       </div>
 
       <div class="action-row flash-row">
         <button class="button button-primary" id="backup-save">
           <i data-lucide="shield-check" aria-hidden="true"></i>
-          Back up save
+          세이브 백업
         </button>
         <!-- The button MUST stay slot="activate". esp-web-tools binds its click
              handler to a <slot name="activate"> inside its own shadow root, so this
@@ -64,32 +64,32 @@
         <esp-web-install-button id="flash-button" manifest="manifest.json">
           <button class="button button-secondary" id="flash-activate" slot="activate">
             <i data-lucide="cpu" aria-hidden="true"></i>
-            <span>Install firmware</span>
+            <span>펌웨어 설치</span>
           </button>
-          <span slot="unsupported">Use Chrome or Edge to flash this board.</span>
-          <span slot="not-allowed">This installer requires HTTPS or localhost.</span>
+          <span slot="unsupported">이 보드에 굽으려면 Chrome 또는 Edge를 사용하세요.</span>
+          <span slot="not-allowed">이 설치 도구는 HTTPS 또는 localhost에서만 동작합니다.</span>
         </esp-web-install-button>
-        <p class="action-copy" id="edition-summary">Every build includes the whole game and loads the ninja sprites from internal flash.</p>
+        <p class="action-copy" id="edition-summary">모든 빌드에 게임 전체가 들어 있고, 닌자 스프라이트는 내부 플래시에서 불러옵니다.</p>
       </div>
       <div class="status" id="flash-status" role="status" hidden></div>
       <div class="status" id="advice-status" role="status" hidden></div>
-      <p class="action-copy"><strong>Back up save</strong> reads, verifies and downloads the current save. <strong>Install firmware</strong> opens the flasher. Use both when updating a board; each needs its own click and board selection because the browser grants serial access one action at a time. A brand-new board can go straight to Install firmware.</p>
+      <p class="action-copy"><strong>세이브 백업</strong>은 현재 세이브를 읽어 검증하고 다운로드합니다. <strong>펌웨어 설치</strong>는 플래셔를 엽니다. 기존 보드를 업데이트할 때는 둘 다 사용하세요. 브라우저가 시리얼 접근을 한 번에 한 동작만 허용하므로 각각 클릭하고 보드를 선택해야 합니다. 새 보드는 곧바로 펌웨어 설치로 가면 됩니다.</p>
 
       <section class="release-notes" aria-labelledby="release-notes-title">
         <header>
           <div>
-            <p class="eyebrow">Changelog</p>
-            <h3 id="release-notes-title">Current Pages build</h3>
+            <p class="eyebrow">변경 내역</p>
+            <h3 id="release-notes-title">현재 Pages 빌드</h3>
           </div>
-          <a id="release-link" href="https://github.com/fly6420-alt/tamaruto-175c/releases" target="_blank" rel="noreferrer">All releases</a>
+          <a id="release-link" href="https://github.com/fly6420-alt/tamaruto-175c/releases" target="_blank" rel="noreferrer">모든 릴리스</a>
         </header>
-        <pre id="release-notes-body">Loading version notes...</pre>
+        <pre id="release-notes-body">버전 설명 불러오는 중...</pre>
       </section>
 
       <details class="install-note">
-        <summary><i data-lucide="shield-check" aria-hidden="true"></i> Updating an existing board</summary>
-        <p>Leave <strong>Erase device</strong> unchecked. A normal update preserves the save in NVS and every sprite in internal flash. Erasing has no undo, so make a backup below first.</p>
-        <p>A brand-new board may only appear in download mode: hold <strong>BOOT</strong>, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</p>
+        <summary><i data-lucide="shield-check" aria-hidden="true"></i> 기존 보드 업데이트하기</summary>
+        <p><strong>Erase device</strong> 체크는 그대로 두세요. 일반 업데이트는 NVS의 세이브와 내부 플래시의 모든 스프라이트를 보존합니다. 지우기는 되돌릴 수 없으니 먼저 아래에서 백업하세요.</p>
+        <p>새 보드는 다운로드 모드로만 나타날 수 있습니다: <strong>BOOT</strong>를 누른 상태에서 <strong>RESET</strong>을 살짝 누르고, <strong>BOOT</strong>를 놓으세요.</p>
       </details>
     </section>
 
@@ -98,35 +98,35 @@
         <div class="heading-group">
           <span class="step-number">02</span>
           <div>
-            <p class="eyebrow">Sprite library (internal flash)</p>
-            <h2 id="packs-title">Sync village packs</h2>
+            <p class="eyebrow">스프라이트 라이브러리(내부 플래시)</p>
+            <h2 id="packs-title">마을 팩 동기화</h2>
           </div>
         </div>
         <div class="connection" id="connection-state">
           <span class="signal" aria-hidden="true"></span>
-          <span>Board not connected</span>
+          <span>보드 연결 안 됨</span>
         </div>
       </header>
 
       <div class="connect-strip">
         <button class="button button-primary" id="connect">
           <i data-lucide="usb" aria-hidden="true"></i>
-          Connect board
+          보드 연결
         </button>
-        <p>One connection manages packs and saves. After a firmware install, the page finds the board again by itself once the install dialog is closed.</p>
+        <p>한 번의 연결로 팩과 세이브를 모두 관리합니다. 펌웨어 설치 후에는 설치 창을 닫으면 페이지가 보드를 다시 찾습니다.</p>
       </div>
 
       <div class="pack-toolbar">
         <div>
-          <h3>Available villages</h3>
-          <p id="catalogue-summary">Loading pack catalogue...</p>
+          <h3>사용 가능한 마을</h3>
+          <p id="catalogue-summary">팩 목록 불러오는 중...</p>
         </div>
         <div class="toolbar-actions">
-          <button class="button button-quiet button-small" id="refresh-packs" disabled title="Read installed packs again">
+          <button class="button button-quiet button-small" id="refresh-packs" disabled title="설치된 팩 다시 읽기">
             <i data-lucide="refresh-cw" aria-hidden="true"></i>
-            Refresh
+            새로고침
           </button>
-          <button class="button button-quiet button-small" id="select-needed" disabled>Select needed</button>
+          <button class="button button-quiet button-small" id="select-needed" disabled>필요한 것만 선택</button>
         </div>
       </div>
 
@@ -134,18 +134,18 @@
 
       <div class="deploy-bar">
         <div>
-          <strong id="selection-title">No packs selected</strong>
-          <span id="selection-detail">Connect a board to compare its sprite storage.</span>
+          <strong id="selection-title">선택한 팩 없음</strong>
+          <span id="selection-detail">보드를 연결해 스프라이트 저장소를 비교하세요.</span>
         </div>
         <button class="button button-accent" id="install" disabled>
           <i data-lucide="download" aria-hidden="true"></i>
-          Install selected
+          선택 항목 설치
         </button>
       </div>
 
       <div class="progress" id="progress" hidden>
         <div class="progress-copy">
-          <span id="progress-label">Preparing transfer...</span>
+          <span id="progress-label">전송 준비 중...</span>
           <span id="progress-value">0%</span>
         </div>
         <div class="progress-track" id="progress-track" role="progressbar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill"></div></div>
@@ -155,8 +155,8 @@
 
       <div class="custom-pack">
         <i data-lucide="file-up" aria-hidden="true"></i>
-        <span>Generated your own sprite files?</span>
-        <button type="button" class="text-action" id="files-button" disabled>Choose .bin files</button>
+        <span>직접 만든 스프라이트 파일이 있나요?</span>
+        <button type="button" class="text-action" id="files-button" disabled>.bin 파일 선택</button>
         <input id="files" type="file" accept=".bin" multiple hidden>
       </div>
     </section>
@@ -165,25 +165,25 @@
       <header class="section-heading">
         <span class="step-number">03</span>
         <div>
-          <p class="eyebrow">Save vault</p>
-          <h2 id="save-title">Back up or restore your game</h2>
+          <p class="eyebrow">세이브 보관함</p>
+          <h2 id="save-title">게임 백업 및 복원</h2>
         </div>
       </header>
       <div class="save-layout">
         <div>
-          <h3>Download backup</h3>
-          <p>Exports the complete save from internal flash: the live ninja, party, box, Bingo Book, seals, inventory, and settings.</p>
+          <h3>백업 다운로드</h3>
+          <p>내부 플래시에서 세이브 전체를 내보냅니다: 현재 닌자, 동료, 보관함, 빙고북, 인장, 가방, 설정.</p>
           <button class="button button-secondary" id="backup" disabled>
             <i data-lucide="hard-drive-download" aria-hidden="true"></i>
-            Download save
+            세이브 다운로드
           </button>
         </div>
         <div>
-          <h3>Restore backup</h3>
-          <p>This page checks the length, format and checksum before sending anything and keeps a copy of the save it replaces. The firmware validates the backup again before replacing your save, then restarts.</p>
+          <h3>백업 복원</h3>
+          <p>이 페이지는 보내기 전에 길이·형식·체크섬을 확인하고, 덮어쓸 현재 세이브의 사본을 보관합니다. 펌웨어도 세이브를 바꾸기 전에 백업을 다시 검증한 뒤 재시작합니다.</p>
           <button class="button button-secondary" id="restore-button" disabled>
             <i data-lucide="hard-drive-upload" aria-hidden="true"></i>
-            Restore save
+            세이브 복원
           </button>
           <input id="restore" type="file" accept=".tpsave,.txt" hidden>
         </div>
@@ -193,12 +193,12 @@
       <section class="release-notes" aria-labelledby="history-title">
         <header>
           <div>
-            <p class="eyebrow">Recent backups</p>
-            <h3 id="history-title">Kept in this browser</h3>
+            <p class="eyebrow">최근 백업</p>
+            <h3 id="history-title">이 브라우저에 보관됨</h3>
           </div>
-          <button class="button button-secondary" id="history-clear" disabled>Clear</button>
+          <button class="button button-secondary" id="history-clear" disabled>지우기</button>
         </header>
-        <p class="action-copy">A convenience, not a backup. These live only in this browser on this computer, and are lost if you clear site data, use private browsing, or move to another machine. <strong>The downloaded <code>.tpsave</code> file is the real backup</strong> &mdash; keep it somewhere you trust.</p>
+        <p class="action-copy">백업이 아닌 편의 기능입니다. 이 컴퓨터의 이 브라우저에만 저장되며, 사이트 데이터를 지우거나 시크릿 모드로 열거나 다른 기기로 옮기면 사라집니다. <strong>다운로드한 <code>.tpsave</code> 파일이 진짜 백업입니다</strong> &mdash; 믿을 수 있는 곳에 보관하세요.</p>
         <div id="history" aria-live="polite"></div>
       </section>
     </section>
@@ -206,32 +206,32 @@
     <section class="activity" aria-labelledby="activity-title">
       <header>
         <div>
-          <p class="eyebrow">Live output</p>
-          <h2 id="activity-title">Activity</h2>
+          <p class="eyebrow">실시간 출력</p>
+          <h2 id="activity-title">활동 로그</h2>
         </div>
         <div class="activity-actions">
-          <button class="icon-button" id="copy-log" title="Copy diagnostics for a bug report" aria-label="Copy diagnostics for a bug report">
+          <button class="icon-button" id="copy-log" title="버그 신고용 진단 정보 복사" aria-label="버그 신고용 진단 정보 복사">
             <i data-lucide="clipboard-copy" aria-hidden="true"></i>
           </button>
-          <button class="icon-button" id="clear-log" title="Clear activity log" aria-label="Clear activity log">
+          <button class="icon-button" id="clear-log" title="활동 로그 지우기" aria-label="활동 로그 지우기">
             <i data-lucide="trash-2" aria-hidden="true"></i>
           </button>
         </div>
       </header>
-      <pre id="log" aria-live="polite">Ready. Flash the firmware or connect a running board.</pre>
+      <pre id="log" aria-live="polite">준비됨. 펌웨어를 굽거나 실행 중인 보드에 연결하세요.</pre>
     </section>
   </main>
 
   <footer>
-    <span>Personal, non-commercial fan project.</span>
-    <span>Sprites: Naruto: Ninja Council &copy; Masashi Kishimoto / Shueisha / Bandai, via <a href="https://www.spriters-resource.com/game_boy_advance/narutonc/" target="_blank" rel="noreferrer">The Spriters Resource</a>. Fan project, non-commercial.</span>
-    <a href="https://github.com/fly6420-alt/tamaruto-175c" target="_blank" rel="noreferrer">Source and game manual</a>
+    <span>개인용 비상업 팬 프로젝트.</span>
+    <span>스프라이트: Naruto: Ninja Council &copy; Masashi Kishimoto / Shueisha / Bandai, via <a href="https://www.spriters-resource.com/game_boy_advance/narutonc/" target="_blank" rel="noreferrer">The Spriters Resource</a>. 팬 프로젝트, 비상업.</span>
+    <a href="https://github.com/fly6420-alt/tamaruto-175c" target="_blank" rel="noreferrer">소스 코드 및 게임 설명서</a>
   </footer>
 
   <!-- Vendored and pinned: whether an update keeps the save depends on code inside
        this package, and check_installer.py reads the copy that ships. -->
   <script type="module" src="vendor/esp-web-tools-10.4.0/install-button.js"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
-  <script type="module" src="installer.js?v=54422ed82399c154"></script>
+  <script type="module" src="installer.js?v=b008151433ec770a"></script>
 </body>
 </html>

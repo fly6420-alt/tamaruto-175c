@@ -114,11 +114,14 @@ def check_flash_trigger():
               "root, so without it NOTHING can start a flash.")
         bad += 1
 
-    if 'id="backup-save"' not in html or 'Back up save' not in html:
-        print("\nFAIL: web/index.html has no separate Back up save action.")
+    # Labels are Korean (the page is Korean-first); the ids and slot contract
+    # are what matter, the visible words are checked so a translation pass
+    # cannot silently drop the two actions.
+    if 'id="backup-save"' not in html or '세이브 백업' not in html:
+        print("\nFAIL: web/index.html has no separate 세이브 백업 action.")
         bad += 1
-    if not block or 'Install firmware' not in block.group(0):
-        print("\nFAIL: the slotted esp-web-tools control is not labelled Install firmware.")
+    if not block or '펌웨어 설치' not in block.group(0):
+        print("\nFAIL: the slotted esp-web-tools control is not labelled 펌웨어 설치.")
         bad += 1
 
     # Any synthesised click is invalid here: the host misses the shadow-root

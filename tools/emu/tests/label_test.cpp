@@ -17,12 +17,25 @@ void sfxPlay(uint8_t) {}
 #include "i18n.h"
 #include <cstdio>
 #include <cstring>
+// Display width at text size 2: ASCII 12 px, Hangul 16 px per syllable.
+static int labelPx(const char *s) {
+  int w = 0;
+  const unsigned char *p = (const unsigned char *)s;
+  while (*p) {
+    if (*p < 0x80) { w += 12; p++; }
+    else if ((*p & 0xE0) == 0xC0) { w += 16; p += 2; }
+    else if ((*p & 0xF0) == 0xE0) { w += 16; p += 3; }
+    else if ((*p & 0xF8) == 0xF0) { w += 16; p += 4; }
+    else p++;
+  }
+  return w;
+}
 int main(){
   const StrId ids[] = { S_VIN, S_STAT_ATK, S_STAT_DEF, S_STAT_SPE, S_STAT_VIT, S_STAT_WGT };
-  const char *ln[] = {"ES","EN","FR","DE","IT","PT"};
+  const char *ln[] = {"ES","EN","FR","DE","IT","PT","KO"};
   int worst = 0;
   for (int l=0;l<LANG_COUNT;l++){ setLang((Lang)l);
-    for (auto id : ids){ int w = 70 + (int)strlen(T(id))*12;
+    for (auto id : ids){ int w = 70 + labelPx(T(id));
       if (w > 132) printf("COLLIDES %s \"%s\" ends at x=%d (bar starts 132)\n", ln[l], T(id), w);
       if (w > worst) worst = w; } }
   printf("widest label ends at x=%d\n", worst);

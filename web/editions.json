@@ -3,10 +3,10 @@
   "repository": "fly6420-alt/tamaruto-175c",
   "maxReleases": 8,
   "current": {
-    "name": "Current Pages build",
-    "channel": "Unreleased",
+    "name": "현재 Pages 빌드",
+    "channel": "미출시",
     "manifest": "manifest.json",
-    "description": "Built from current main. Released versions remain available for rollback.",
-    "notes": "This build is newer than the published Releases and has no release notes yet."
+    "description": "이 GitHub Pages 사이트에 현재 게시된 빌드입니다.",
+    "notes": "이 빌드는 아직 GitHub Release로 게시되지 않았습니다. 최신 변경 사항이 포함되어 있습니다."
   }
 }
