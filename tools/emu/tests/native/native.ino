@@ -44,8 +44,10 @@ void seedLegacy() {
   require(seed.putUChar("ivhp", 28) > 0, "legacy IV failed");
   require(seed.putString("nick", "NATIVE") > 0, "legacy nickname failed");
   require(seed.putUShort("badg", 5) > 0, "legacy badges failed");
-  uint8_t oldDex[19] = {0};
-  oldDex[18] = 1;
+  // Legacy dex blob width follows DEX_COUNT (33 here -> 5 bytes, was 19 for
+  // the old 151-entry table). Mark the last dex so the top byte is exercised.
+  uint8_t oldDex[(DEX_COUNT + 7) / 8] = {0};
+  oldDex[(DEX_COUNT - 1) >> 3] = (uint8_t)(1 << ((DEX_COUNT - 1) & 7));
   require(seed.putBytes("dexreg", oldDex, sizeof(oldDex)) == sizeof(oldDex), "legacy dex failed");
   const size_t stride = offsetof(PartyMon, stateVersion);
   uint8_t oldParty[PARTY_SLOTS * stride] = {0};
@@ -58,7 +60,7 @@ void seedLegacy() {
   require(seed.putBytes("party", oldParty, sizeof(oldParty)) == sizeof(oldParty), "legacy party failed");
   PartyMon oldBox[BOX_V323_SLOTS];
   for (int index = 0; index < BOX_V323_SLOTS; index++) {
-    oldBox[index].dex = 258 + index;
+    oldBox[index].dex = 1 + index;   // stays inside this roster's DEX_COUNT (33)
     oldBox[index].level = 50 + index;
   }
   require(seed.putBytes("box", oldBox, sizeof(oldBox)) == sizeof(oldBox), "legacy box failed");
@@ -71,12 +73,12 @@ void checkCollection() {
   require(pet.ivAtk == 31 && pet.ivDef == 20 && pet.ivSpe == 25 && pet.ivHp == 28,
           "live IVs changed");
   require(strcmp(pet.nick, "NATIVE") == 0 && pet.badges == 5, "player or nickname changed");
-  require(pet.isRegistered(145) && pet.isRegistered(4), "legacy dex bits lost");
+  require(pet.isRegistered(DEX_COUNT) && pet.isRegistered(4), "legacy dex bits lost");
   for (int index = 0; index < PARTY_SLOTS; index++)
     require(party.slots[index].dex == 25 + index && party.slots[index].level == 40 + index,
             "short legacy party record lost");
   for (int index = 0; index < BOX_V323_SLOTS; index++)
-    require(party.box[index].dex == 258 + index && party.box[index].level == 50 + index,
+    require(party.box[index].dex == 1 + index && party.box[index].level == 50 + index,
             "18-slot legacy box lost");
   for (int index = BOX_V323_SLOTS; index < BOX_SLOTS; index++)
     require(party.box[index].empty(), "new box slots not empty");
