@@ -1,0 +1,28 @@
+{
+  "name": "TamaNaruto",
+  "version": "1.2.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "firmware/bootloader.bin?v=a672bb2ca37b0e5f",
+          "offset": 0
+        },
+        {
+          "path": "firmware/partitions.bin?v=59812e49df455f88",
+          "offset": 32768
+        },
+        {
+          "path": "firmware/boot_app0.bin?v=f94c5d786a7a8fab",
+          "offset": 57344
+        },
+        {
+          "path": "firmware/app.bin?v=6a5067a0dadd1278",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}

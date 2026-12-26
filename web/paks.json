@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "regions": {
+    "konoha": {
+      "index": 0,
+      "bytes": 3870353,
+      "crc32": "758c03db",
+      "sprites": 33
+    },
+    "suna": {
+      "index": 1,
+      "bytes": 920671,
+      "crc32": "e5a37899",
+      "sprites": 9
+    },
+    "kiri": {
+      "index": 2,
+      "bytes": 578042,
+      "crc32": "0c874b43",
+      "sprites": 7
+    },
+    "oto": {
+      "index": 3,
+      "bytes": 3578661,
+      "crc32": "41156850",
+      "sprites": 21
+    }
+  }
+}
