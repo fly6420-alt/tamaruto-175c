@@ -1,0 +1,237 @@
+name: CI
+
+# One workflow file for the 1.75C fork. It merges the three upstream workflows
+# (firmware-tests.yml, pages.yml, publish-release.yml) because the Pickle
+# GitHub App connection that pushed this repository cannot create files under
+# .github/workflows itself (missing "workflows" permission); the repository
+# owner adds this single file once from the GitHub web UI.
+#
+# Triggers -> jobs:
+#   push to any branch / pull_request / manual run:
+#     firmware       original 1.75 build + native/emulator test suites
+#     firmware-175c  1.75C build + partition/app-size check + 16 MB LittleFS
+#                    sprite image + web installer checks
+#   push to main (or manual run):
+#     build-pages    compiles the 1.75C firmware and stamps web/firmware/*
+#     deploy-pages   publishes https://<owner>.github.io/tamaruto-175c/web/
+#                    (Settings -> Pages -> Source: "GitHub Actions")
+#   push of a v* tag:
+#     release        publishes the GitHub Release after both firmware jobs pass
+#
+# Caches: the ~/.arduino15 + ~/Arduino/libraries cache key is shared by the
+# three jobs that install the same pinned ESP32 core and libraries.
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v[0-9]*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: arduino/setup-arduino-cli@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-${{ runner.os }}-esp32-3.3.11-gfx-1.6.7-sensor-0.4.1-xpowers-0.3.3
+      - name: Install host dependencies
+        run: sudo -n apt-get update && sudo -n apt-get install -y libsdl2-dev
+      - name: Install pinned firmware dependencies
+        run: |
+          node tools/emu/tests/bounded.mjs 180 -- arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          node tools/emu/tests/bounded.mjs 600 -- arduino-cli core install esp32:esp32@3.3.11 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          node tools/emu/tests/bounded.mjs 300 -- arduino-cli lib install "GFX Library for Arduino@1.6.7" "SensorLib@0.4.1" "XPowersLib@0.3.3"
+      - name: Restore committed sprite assets
+        run: node tools/emu/tests/bounded.mjs 120 -- python3 tools/unpack_bundle.py
+      - name: Install checksum-pinned native ESP32 emulator
+        working-directory: ${{ runner.temp }}
+        run: |
+          node "$GITHUB_WORKSPACE/tools/emu/tests/bounded.mjs" 180 -- curl --fail --location --max-time 150 --output esp-emu.tar.gz https://github.com/espressif/esp-emulator/releases/download/v0.44.0/esp-emu-0.44.0-x86_64-unknown-linux-gnu.tar.gz
+          printf '%s  esp-emu.tar.gz\n' '340316dda477602fafe5e994c7e535f667d1ca654f890f99c2b7ea391eb1644b' | sha256sum --check --strict
+          mkdir esp-emu
+          tar -xzf esp-emu.tar.gz -C esp-emu --strip-components=1
+      - name: Native-first firmware, workflow, migration and original-defect gates
+        env:
+          TAMA_TEST_BACKEND: "auto"
+          TAMA_ESP_EMULATOR: ${{ runner.temp }}/esp-emu/esp-emu
+          TAMA_TEST_JOBS: "2"
+          TAMA_TEST_LOG_DIR: ${{ runner.temp }}/tamanaruto-test-logs
+        run: node tools/emu/tests/bounded.mjs 2400 --require 'PASS migrated native suites:' --require 'PASS native post-panic fresh-process persistence;' -- bash tools/emu/tests/run.sh
+      - name: Retain test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-test-evidence
+          path: ${{ runner.temp }}/tamanaruto-test-logs
+          retention-days: 14
+
+  # The 1.75C firmware is the one the hosted installer ships, so it must compile
+  # and its partition table / app size / 16 MB LittleFS sprite image are checked
+  # on every push alongside the original 1.75 test run above.
+
+  firmware-175c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: arduino/setup-arduino-cli@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-${{ runner.os }}-esp32-3.3.11-gfx-1.6.7-sensor-0.4.1-xpowers-0.3.3
+      - name: Install pinned firmware dependencies
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.3.11 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install "GFX Library for Arduino@1.6.7" "SensorLib@0.4.1" "XPowersLib@0.3.3"
+      - name: Compile TamaNaruto 1.75C and verify partition table / app size
+        run: |
+          set -o pipefail
+          if ! bash tools/build_175c.sh build/175c 2>&1 | tee build-175c.log; then
+            grep -E "error|Error|undefined reference" build-175c.log | head -25 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+      - name: Build 16 MB LittleFS sprite partition image
+        run: bash tools/make_spritefs.sh build/175c/sprites.bin
+      - name: Check web installer safety
+        run: |
+          mkdir -p web/firmware
+          cp build/175c/bootloader.bin build/175c/partitions.bin build/175c/boot_app0.bin build/175c/app.bin web/firmware/
+          python3 tools/check_installer.py
+          node tools/check_savefile.mjs
+          node tools/check_packs.mjs
+      - name: Upload 1.75C build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tamanaruto-175c
+          path: |
+            build/175c/bootloader.bin
+            build/175c/partitions.bin
+            build/175c/boot_app0.bin
+            build/175c/app.bin
+            build/175c/sprites.bin
+            build/175c/partitions.csv
+          retention-days: 30
+
+  build-pages:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-${{ runner.os }}-esp32-3.3.11-gfx-1.6.7-sensor-0.4.1-xpowers-0.3.3
+      - name: Install the pinned ESP32 core and libraries
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.3.11 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install "GFX Library for Arduino@1.6.7" "SensorLib@0.4.1" "XPowersLib@0.3.3"
+      - name: Compile the firmware and stamp the installer
+        # Compiler errors are repeated as annotations, so they show on the run's
+        # summary page without opening the raw log.
+        run: |
+          set -o pipefail
+          if ! bash tools/build_web.sh 2>&1 | tee build.log; then
+            grep -E "error|Error|undefined reference" build.log | head -25 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+      # The same firmware as a plain download (Actions -> this run -> Artifacts).
+      # Includes the 16 MB LittleFS sprite image for esptool flashing and the
+      # one-shot full image for a blank 1.75C board.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamanaruto-175c-firmware
+          path: |
+            web/firmware/bootloader.bin
+            web/firmware/partitions.bin
+            web/firmware/boot_app0.bin
+            web/firmware/app.bin
+            web/firmware/sprites.bin
+            web/firmware/tamanaruto-175c-full.bin
+            web/firmware/tamanaruto.bin
+            web/manifest.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy-pages:
+    needs: build-pages
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}web/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  release:
+    needs: [firmware, firmware-175c]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history and the main ref: check_release.py refuses a tag that is
+          # not reachable from origin/main, and the default shallow checkout of a
+          # single tag cannot answer that question.
+          fetch-depth: 0
+
+      - name: Fetch main for the tag-on-main check
+        run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+
+      - name: Validate tagged firmware
+        run: python3 tools/check_release.py "$GITHUB_REF_NAME"
+
+      # --notes-file, never --generate-notes. The generated notes are a bare
+      # "Full Changelog" compare link, and web/installer.js puts the release body
+      # STRAIGHT ONTO THE INSTALLER PAGE -- so a generated release shows visitors
+      # "No changelog was provided for this release." v3.20 shipped exactly that.
+      # check_release.py refuses a tag with no notes file, so this cannot happen
+      # quietly again.
+      - name: Publish GitHub Release and changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "TamaNaruto $GITHUB_REF_NAME" \
+            --notes-file "docs/release-notes/$GITHUB_REF_NAME.md"
