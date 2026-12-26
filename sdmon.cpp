@@ -3,7 +3,32 @@
 #include "pet.h"   // gRegionArt, REGIONS -- the mask this narrows
 #include "crc32.h"
 #include <FS.h>
+#if TAMANARUTO_BOARD_175C
+#include <LittleFS.h>
+#else
 #include <SD_MMC.h>
+#endif
+
+// Sprite storage layer.
+//
+// Original 1.75: microSD card (SD_MMC, 1-bit).
+// 1.75C: no microSD slot. The same /mons/*.bin files live in an internal
+// LittleFS partition labelled "sprites" (boards/175c/partitions.csv, 16 MB at
+// 0x410000), which the web installer fills over USB with the existing PUT
+// protocol or a prebuilt sprites.bin image provides.
+// Everything below uses these helpers instead of the FS singleton directly.
+#if TAMANARUTO_BOARD_175C
+static File spriteOpen(const char *path, const char *mode) { return LittleFS.open(path, mode); }
+static bool spriteExists(const char *path) { return LittleFS.exists(path); }
+static bool spriteRemove(const char *path) { return LittleFS.remove(path); }
+static bool spriteMkdir(const char *path) { return LittleFS.mkdir(path); }
+#else
+static File spriteOpen(const char *path, const char *mode) { return SD_MMC.open(path, mode); }
+static bool spriteExists(const char *path) { return SD_MMC.exists(path); }
+static bool spriteRemove(const char *path) { return SD_MMC.remove(path); }
+static bool spriteMkdir(const char *path) { return SD_MMC.mkdir(path); }
+#endif
+static File spriteOpen(const String &path, const char *mode) { return spriteOpen(path.c_str(), mode); }
 
 bool sdReady = false;
 bool sdDirty = false;
@@ -26,10 +51,10 @@ bool PmdMon::load(int16_t dexNum, bool variant) {
 
   char path[28];
   snprintf(path, sizeof(path), "/mons/p%s%03u.bin", variant ? "s" : "", (unsigned)dexNum);
-  File f = SD_MMC.open(path, FILE_READ);
+  File f = spriteOpen(path, FILE_READ);
   if (!f && variant) {  // sin variant PMD: usa el normal
     snprintf(path, sizeof(path), "/mons/p%03u.bin", (unsigned)dexNum);
-    f = SD_MMC.open(path, FILE_READ);
+    f = spriteOpen(path, FILE_READ);
   }
   if (!f) return false;
 
@@ -100,7 +125,7 @@ void PmdMon::unload() {
 
 bool SdThumbs::load() {
   if (!sdReady) return false;
-  File f = SD_MMC.open("/mons/thumbs.bin", FILE_READ);
+  File f = spriteOpen("/mons/thumbs.bin", FILE_READ);
   if (!f) {
     Serial.println("sin thumbs.bin (galeria sin miniaturas)");
     return false;
@@ -151,7 +176,7 @@ void sdScanRegionArt(bool verbose) {
       if (!probe) { all = false; break; }
       char path[28];
       snprintf(path, sizeof(path), "/mons/p%03u.bin", (unsigned)probe);
-      File f = SD_MMC.open(path, FILE_READ);
+      File f = spriteOpen(path, FILE_READ);
       if (!f) all = false; else f.close();
     }
     if (all) mask |= (uint16_t)(1u << r);
@@ -162,6 +187,30 @@ void sdScanRegionArt(bool verbose) {
 }
 
 bool sdBegin(bool formatIfUnreadable) {
+#if TAMANARUTO_BOARD_175C
+  // Internal LittleFS "sprites" partition (no microSD slot on the 1.75C).
+  // A failed mount on a blank partition is expected after flashing only the
+  // firmware: format it when asked, so the web installer can then fill it over
+  // USB with PUT. Saves live in NVS, not here.
+  LittleFS.end();
+  sdReady = LittleFS.begin(false, "/littlefs", 10, SPRITE_PARTITION_LABEL);
+  if (!sdReady && formatIfUnreadable) {
+    Serial.println("LittleFS sprites: formateando particion interna");
+    sdReady = LittleFS.begin(true, "/littlefs", 10, SPRITE_PARTITION_LABEL);
+  }
+  if (sdReady) {
+    Serial.printf("LittleFS sprites: %u/%u KB\n",
+                  (unsigned)(LittleFS.usedBytes() / 1024),
+                  (unsigned)(LittleFS.totalBytes() / 1024));
+    LittleFS.mkdir("/mons");
+    sdScanRegionArt();
+  } else {
+    Serial.println(formatIfUnreadable
+                       ? "LittleFS sprites: no se pudo montar ni formatear"
+                       : "LittleFS sprites: no disponible");
+  }
+  return sdReady;
+#else
   SD_MMC.setPins(SDMMC_CLK, SDMMC_CMD, SDMMC_DATA);
   sdReady = SD_MMC.begin("/sdcard", true /* modo 1-bit */, formatIfUnreadable);
   if (sdReady) {
@@ -174,6 +223,7 @@ bool sdBegin(bool formatIfUnreadable) {
                        : "SD: no card, or one this board cannot read (SD MOUNT FORMAT)");
   }
   return sdReady;
+#endif
 }
 
 bool SdMon::load(int16_t dexNum, bool variant) {
@@ -183,10 +233,10 @@ bool SdMon::load(int16_t dexNum, bool variant) {
 
   char path[24];
   snprintf(path, sizeof(path), "/mons/%s%03u.bin", variant ? "s" : "", (unsigned)dexNum);
-  File f = SD_MMC.open(path, FILE_READ);
+  File f = spriteOpen(path, FILE_READ);
   if (!f && variant) {  // sin variante variant: usa la normal
     snprintf(path, sizeof(path), "/mons/%03u.bin", (unsigned)dexNum);
-    f = SD_MMC.open(path, FILE_READ);
+    f = spriteOpen(path, FILE_READ);
   }
   if (!f) {
     Serial.printf("no existe %s\n", path);
@@ -259,6 +309,9 @@ void SdMon::unload() {
 //   PACK COMMIT <version> <crc32>\n         -> record version after copying
 //   SD MOUNT [FORMAT]\n                    -> mount a card; FORMAT one it cannot read
 // Usar con tools/send_sd.py
+//
+// On the 1.75C the same commands address the internal LittleFS sprite partition:
+// SD MOUNT remounts it and SD MOUNT FORMAT formats that partition only (never NVS).
 // ---------------------------------------------------------------------------
 
 static void packMarkerPath(uint8_t region, char *path, size_t cap) {
@@ -276,7 +329,7 @@ static void invalidatePackMarker(uint8_t region) {
   if (!validPackRegion(region) || region == activePackRegion) return;
   char marker[28];
   packMarkerPath(region, marker, sizeof(marker));
-  SD_MMC.remove(marker);
+  spriteRemove(marker);
 }
 
 static void invalidatePackForPath(const String &path) {
@@ -308,7 +361,7 @@ bool sdSerialCommand(const String &line) {
     if (!path.startsWith("/")) path = "/" + path;
     if (!sdTransferAt || millis() - sdTransferAt >= SD_TRANSFER_IDLE_MS) sdTransferFiles = 0;
     invalidatePackForPath(path);
-    File f = SD_MMC.open(path, FILE_WRITE);
+    File f = spriteOpen(path, FILE_WRITE);
     if (!f) {
       Serial.println("ERR");
       return true;
@@ -349,7 +402,7 @@ bool sdSerialCommand(const String &line) {
     path.trim();
     if (!path.startsWith("/")) path = "/" + path;
     File f;
-    if (sdReady) f = SD_MMC.open(path, FILE_READ);
+    if (sdReady) f = spriteOpen(path, FILE_READ);
     if (!f || f.isDirectory()) {
       if (f) f.close();
       Serial.println("ERR");
@@ -370,7 +423,11 @@ bool sdSerialCommand(const String &line) {
   } else if (line == "SD MOUNT" || line == "SD MOUNT FORMAT") {
     // A card inserted after boot, or one that needs formatting. FORMAT never erases a
     // card that mounts; the installer sends it only once the player has agreed.
+#if TAMANARUTO_BOARD_175C
+    LittleFS.end();
+#else
     SD_MMC.end();
+#endif
     bool ok = sdBegin(line.endsWith(" FORMAT"));
     if (ok) {
       thumbs.load();
@@ -389,7 +446,7 @@ bool sdSerialCommand(const String &line) {
       if (r == REGION_ALL) continue;
       char path[28], crc[9] = {0};
       packMarkerPath(r, path, sizeof(path));
-      File f = SD_MMC.open(path, FILE_READ);
+      File f = spriteOpen(path, FILE_READ);
       bool marked = f && f.size() == 8 && f.read((uint8_t *)crc, 8) == 8;
       if (f) f.close();
       const char *state = marked ? crc : ((gRegionArt & (1u << r)) ? "legacy" : "missing");
@@ -405,7 +462,7 @@ bool sdSerialCommand(const String &line) {
     }
     char path[28];
     packMarkerPath((uint8_t)region, path, sizeof(path));
-    if (SD_MMC.exists(path) && !SD_MMC.remove(path)) {
+    if (spriteExists(path) && !spriteRemove(path)) {
       Serial.println("ERR");
       return true;
     }
@@ -436,15 +493,15 @@ bool sdSerialCommand(const String &line) {
     }
     char path[28];
     packMarkerPath((uint8_t)region, path, sizeof(path));
-    SD_MMC.remove(path);
-    File f = SD_MMC.open(path, FILE_WRITE);
+    spriteRemove(path);
+    File f = spriteOpen(path, FILE_WRITE);
     bool written = f && f.write((const uint8_t *)crc, 8) == 8;
     if (f) f.close();
     activePackRegion = -1;
     Serial.println(written ? "DONE" : "ERR");
     return true;
   } else if (line == "LS") {
-    File dir = SD_MMC.open("/mons");
+    File dir = spriteOpen("/mons", FILE_READ);
     if (dir) {
       File e;
       while ((e = dir.openNextFile())) {

@@ -1,6 +1,6 @@
 # TamaNaruto
 
-![Firmware](https://img.shields.io/badge/firmware-v1.2.0-E8503A) ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-2a64c8) ![Code](https://img.shields.io/badge/code-MIT-blue)
+![Firmware](https://img.shields.io/badge/firmware-v1.2.0-E8503A) ![Board](https://img.shields.io/badge/board-1.75C%20(32MB)-2a64c8) ![Code](https://img.shields.io/badge/code-MIT-blue)
 
 Ein **Ninja-Tamagotchi** für das **Waveshare ESP32-S3-Touch-AMOLED-1.75**: rundes 466×466-AMOLED, Touch, Akku, Lautsprecher.
 Du ziehst einen Ninja aus Konoha, Suna, Kiri oder Oto groß, gehst auf **Missionen**, wirbst besiegte Ninja an und stellst dich der **Chunin-Prüfung**.
@@ -8,6 +8,74 @@ Du ziehst einen Ninja aus Konoha, Suna, Kiri oder Oto groß, gehst auf **Mission
 > **Herkunft:** TamaNaruto basiert auf der TamaPoke-Engine (Original von **Quique Tortosa** – [socquique/TamaPoke](https://github.com/socquique/TamaPoke), Forks von [DylanPDao](https://github.com/DylanPDao/TamaPoke) und [eperdeme](https://github.com/eperdeme/TamaPoke)) und deren Digimon-Ableger [TamaDigi](https://github.com/joop0810/TamaDigi). Display, Touch, Sound, Speicherstände, Kampfsystem, Emulator und Web-Installer stammen von dort.
 >
 > **Nicht-kommerzielles Fan-Projekt.** Der Code steht unter MIT. Naruto, alle Namen und die Pixelgrafiken (aus *Naruto: Ninja Council 1 & 2*, GBA) sind © Masashi Kishimoto / Shueisha / Bandai. Siehe [CREDITS.md](CREDITS.md).
+
+---
+
+## 🥷 1.75C 포팅판 (`fly6420-alt/tamaruto-175c`)
+
+> **대상 기기:** Waveshare **ESP32-S3-Touch-AMOLED-1.75C** (32MB 플래시, microSD 슬롯 없음, PCF85063 RTC 없음). 원본 `joop0810/tamaruto` v1.2.0을 `ccs21/TamaPoke_Piggy_Kor`의 1.75C 이식 방식(내부 LittleFS 스프라이트 저장 + 소프트웨어 RTC + 32MB 파티션)을 참고해 이식했습니다.
+
+### 뭐가 달라졌나
+
+| 항목 | 원본 1.75 | 이 1.75C 빌드 |
+|---|---|---|
+| LCD 리셋 | GPIO39 | **GPIO1** |
+| 터치 리셋 | GPIO40 | **GPIO2** |
+| I2S MCLK | GPIO42 | **GPIO16** |
+| RTC | PCF85063 (I2C) | **소프트웨어 RTC** (RTC_NOINIT 앵커 + `esp_rtc_get_time_us()`, 리셋·라이트슬립 생존 / 완전 방전 시 시각 소실 → 부팅 후 2026-01-01로 시드, 설정 화면에서 시각 설정) |
+| 스프라이트 저장 | microSD | **내부 LittleFS** `sprites` 파티션 (0x410000, 16MB) |
+| 플래시 | 16MB | **32MB** (`boards/175c/partitions.csv`: nvs 0x9000 20KB / app0 0x10000 4MB / sprites 0x410000 16MB / coredump 0x1410000) |
+| OLED 전원 | AXP2101 BLDO1 3.3V | VCC3V3 직결 — BLDO1 미변경 |
+| PWR 버튼 | AXP2101 PEK IRQ | **GPIO3** 감지(HIGH=눌림) + AXP2101 4초 하드웨어 전원차단 유지 |
+
+참고: `ccs21/TamaPoke_Piggy_Kor`의 `pin_config.h`는 1.75C의 LCD/터치 리셋을 둘 다 GPIO2로 적고 있으나, Waveshare 공식 1.75C `pin_config.h`·회로도·Zephyr 보드 문서·arduino-esp32 보드 정의·상위 TamaPoke 1.75C 포팅 문서가 모두 LCD_RESET=GPIO1, TP_RESET=GPIO2로 일치하므로 공식 핀을 따랐습니다.
+
+### 굽는 방법
+
+**A. 웹 설치 페이지 (Chrome/Edge, PC 또는 안드로이드 폰):** <https://fly6420-alt.github.io/tamaruto-175c/web/>
+
+1. 보드를 USB-C 데이터 케이블로 연결합니다.
+2. **Install firmware** → 포트 선택. 이미 게임을 키운 보드라면 **Back up save** 먼저; 업데이트 시 **Erase device**는 체크하지 마세요(세이브는 NVS에 남습니다).
+3. 펌웨어 설치가 끝나면 페이지의 **Connect board**로 다시 연결한 뒤 **Sync village packs**에서 원하는 마을(Konoha/Suna/Kiri/Oto)을 선택해 **Install selected**. 스프라이트가 USB로 내부 LittleFS(`sprites` 파티션)에 업로드됩니다. microSD는 필요 없습니다.
+
+**B. 파일 직접 굽기 (`esptool`):** Actions 아티팩트 또는 `web/firmware/`에서 파일을 받아 빈 보드에:
+
+```bash
+esptool --chip esp32s3 write-flash --flash-mode dio --flash-freq 80m --flash-size 32MB \
+  0x0 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 app.bin 0x410000 sprites.bin
+```
+
+한 번에 굽는 빈 보드용 병합 이미지는 `tamanaruto-175c-full.bin`(스프라이트 포함)입니다. **기존 세이브를 지키려면** `0x9000`(NVS)은 쓰지 말고 `0x10000 app.bin`만 쓰거나, 웹 설치 페이지에서 Erase를 풀어 두세요.
+
+**C. 직접 빌드:**
+
+```bash
+bash tools/build_175c.sh     # 32M + custom partitions + -DTAMANARUTO_BOARD_175C=1
+bash tools/make_spritefs.sh  # web/firmware/sprites.bin (16MB LittleFS)
+bash tools/build_web.sh      # 펌웨어 + 매니페스트 + 스프라이트 이미지 + 웹 검사
+```
+
+Arduino IDE: ESP32S3 Dev Module, Flash 32MB, PSRAM OPI PSRAM, USB CDC On Boot Enabled, Partition Scheme Custom(`boards/175c/partitions.csv`를 스케치 폴더에 `partitions.csv`로 복사), Extra flags `-DTAMANARUTO_BOARD_175C=1`, 그리고 `sprites.bin`을 0x410000에 별도 기록.
+
+### 용량
+
+- 마을 팩 4개 해제 시: 67개 파일, **8,835,723 바이트 (8.4 MiB)** → 16 MiB LittleFS 파티션에 들어가고 약 7.5 MiB 여유.
+- 앱 파티션 4 MB 안에 빌드된 `app.bin`이 들어갑니다(CI 검증).
+
+### 검증 상태
+
+- ✅ **CI 검증:** 1.75C 펌웨어 컴파일(ESP32 core 3.3.11, Flash 32M/custom partitions), 파티션 테이블 일치·앱 크기 검사, 1.75C 빌드 스크립트, 16MB LittleFS 이미지 생성, 에뮬레이터/네이티브 테스트 스위트, 웹 설치 페이지 검사(check_installer / check_savefile / check_packs).
+- ⚠️ **실물 1.75C에서 아직 확인 필요 (보드 도착 후):** ① 화면 방향·터치 좌표(`setMirrorXY(true,true)`), ② ES8311 사운드(I2S MCLK=GPIO16), ③ 소프트웨어 RTC 드리프트와 리셋/완전 방전 후 동작, ④ 배터리 잔량·충전 표시(AXP2101), ⑤ PWR 버튼: 짧게(화면 on/off) / 2.5초 이상 길게(저장 flush) / 4초 하드웨어 전원차단, ⑥ USB 시리얼 `PUT`/`SUM`/`PACKS`로 스프라이트 업로드.
+
+### 한계
+
+- 한국어 UI는 포함하지 않았습니다(원본과 동일하게 영어·독일어·스페인어·프랑스어·이탈리아어·포르투갈어 6개 언어). 원하시면 i18n 문자열 표에 한국어를 추가하는 별도 작업으로 붙일 수 있습니다.
+- 1.75C에는 PCF85063이 없어 **완전 방전/배터리 분리 후에는 시각이 초기화**됩니다. 원본 코드에 Wi-Fi 시각 동기화 기능이 없어 NTP 동기화는 넣지 않았습니다.
+- 원본 1.75 빌드 경로(`TAMANARUTO_BOARD_175C=0`, 기본값)는 유지했습니다. 다만 이 저장소의 웹 설치 페이지·배포물은 1.75C용입니다.
+
+**English (short):** This fork ports TamaNaruto v1.2.0 to the Waveshare ESP32-S3-Touch-AMOLED-1.75C (32 MB flash, no microSD, no PCF85063): official 1.75C pins (LCD_RST GPIO1, TP_RST GPIO2, I2S_MCLK GPIO16), sprites in a 16 MB internal LittleFS `sprites` partition (67 files, 8.84 MB), software RTC retained in RTC no-init memory, PWR key on GPIO3, AXP2101 4 s power-off kept. CI compiles the 1.75C firmware, checks the partition table and app size, builds the 16 MB LittleFS sprite image, and runs the emulator/native suites and web checks. Physical-board items (panel orientation/touch, audio, soft-RTC drift, battery reading, PWR key, USB sprite upload) are untested until a board is on hand.
+
+---
 
 ## Bildschirme
 
@@ -60,17 +128,17 @@ Alles steht in einer Datei: [`tools/game_data.py`](tools/game_data.py) (Kader, R
 
 ## Hardware
 
-- [Waveshare ESP32-S3-Touch-AMOLED-1.75](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75): die **Standard**- oder **-G**-Version, **nicht „-B“**
-- 466×466 AMOLED (CO5300, QSPI), Touch CST9217, AXP2101 (Akku/PWR), PCF85063 (RTC), microSD, ES8311 (Sound)
-- microSD-Karte im Slot (die Sprites liegen dort)
+- [Waveshare ESP32-S3-Touch-AMOLED-1.75](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75): die **Standard**- oder **-G**-Version, **nicht „-B“** (Original; dieser Fork baut für die **1.75C**, siehe oben)
+- [Waveshare ESP32-S3-Touch-AMOLED-1.75C](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75C): 32 MB Flash, 8 MB PSRAM, kein microSD-Slot, kein PCF85063 (Software-RTC), 16 MB LittleFS-Sprites im internen Flash
+- 466×466 AMOLED (CO5300, QSPI), Touch CST9217, AXP2101 (Akku/PWR), ES8311 (Sound)
 
 ## Installation
 
 ### Variante A: Web-Installer (empfohlen, nichts installieren)
 
-1. **https://joop0810.github.io/tamaruto/web/** in **Chrome oder Edge** öffnen (Firefox und Safari können kein Web Serial).
+1. **https://fly6420-alt.github.io/tamaruto-175c/web/** in **Chrome oder Edge** öffnen (Firefox und Safari können kein Web Serial).
 2. Board per USB-C anstecken, **Install firmware** klicken und den Port wählen.
-3. Weiter unten die **Dorf-Packs** (Sprites) auf die SD-Karte senden: Konoha, Suna, Kiri, Oto, einzeln oder alle.
+3. Weiter unten die **Dorf-Packs** (Sprites) in den internen Flash-Speicher senden (beim 1.75C ist keine microSD nötig): Konoha, Suna, Kiri, Oto, einzeln oder alle.
 4. Fertig. Sprache am Gerät: Namen antippen → SETTINGS → Sprachzeile antippen (bis „DE“).
 
 **Eigener Fork:** Repo forken, in `web/editions.json`, `web/index.html` und `web/installer.js` `joop0810` durch deinen GitHub-Namen ersetzen, unter **Settings → Pages → Source** „GitHub Actions“ wählen und auf `main` pushen. Der Workflow kompiliert die Firmware in der Cloud und veröffentlicht deinen eigenen Installer.
@@ -137,11 +205,11 @@ Darunter `ranks_test` (feste Ränge, niemand verwandelt sich, ein Genin erreicht
 
 ## Serielle Konsole (115200)
 
-`STATS` · `SPEC <dex>` · `LVL <n>` · `TR <atk> <def> <spe>` · `HATCH` · `EGG <dex>` · `VARIANT` · `WILD` · `BATTLE <dex> <lvl>` · `BYE` · `RUN` · `WIPE` · `EXPORT` / `IMPORT` (Spielstand sichern) · `LS` / `PUT` (SD-Dateien)
+`STATS` · `SPEC <dex>` · `LVL <n>` · `TR <atk> <def> <spe>` · `HATCH` · `EGG <dex>` · `VARIANT` · `WILD` · `BATTLE <dex> <lvl>` · `BYE` · `RUN` · `WIPE` · `EXPORT` / `IMPORT` (Spielstand sichern) · `LS` / `PUT` (Sprites: SD-Karte auf der 1.75, LittleFS auf der 1.75C)
 
 ## Lizenz
 
-- **Code** (Firmware + Tools): MIT, © 2026 Quique Tortosa und Mitwirkende, Naruto-Umbau © 2026 joop0810.
+- **Code** (Firmware + Tools): MIT, © 2026 Quique Tortosa und Mitwirkende, Naruto-Umbau © 2026 joop0810. 1.75C-Portierung auf Basis von ccs21/TamaPoke_Piggy_Kor (MIT).
 - **Naruto, Namen, Sprites**: © Masashi Kishimoto / Shueisha / Bandai (Spiel: *Naruto: Ninja Council*). Nur private, nicht-kommerzielle Nutzung.
 - **Musik, Siegel, Avatare, Dorf- und Kampfhintergründe, UI-Icons**: in diesem Projekt erzeugt (siehe `tools/gen_music.py`, `gen_ladders.py`, `gen_avatars.py`, `draw_villages.py`, `sprites.py`), MIT.
 

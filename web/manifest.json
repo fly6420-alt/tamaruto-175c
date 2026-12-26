@@ -7,11 +7,11 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "firmware/bootloader.bin?v=31b3c1be45dc5a76",
+          "path": "firmware/bootloader.bin?v=a672bb2ca37b0e5f",
           "offset": 0
         },
         {
-          "path": "firmware/partitions.bin?v=ace02503447d0f47",
+          "path": "firmware/partitions.bin?v=59812e49df455f88",
           "offset": 32768
         },
         {
@@ -19,7 +19,7 @@
           "offset": 57344
         },
         {
-          "path": "firmware/app.bin?v=53a0de66629e4aea",
+          "path": "firmware/app.bin?v=6a5067a0dadd1278",
           "offset": 65536
         }
       ]

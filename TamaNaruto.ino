@@ -1069,7 +1069,7 @@ void setup() {
   // monitor serie abierto en el host (el bufer TX del USB CDC se llena
   // y nadie lo vacia) -> con timeout 0 los mensajes se descartan
   Serial.setTxTimeoutMs(0);
-  Serial.printf("TamaNaruto fw v%s\n", FW_VERSION);
+  Serial.printf("TamaNaruto fw v%s (%s)\n", FW_VERSION, BOARD_NAME);
   bootReport();   // why the last run ended, and what it was doing
   // BEFORE anything opens the game namespace or loads a creature into RAM. A
   // wipe asked for on the previous run finishes here, where there is no window
@@ -1123,7 +1123,13 @@ void setup() {
   // generation, and BEFORE syncClock() below, so offline progression is applied
   // to whichever creature the swap actually settled on.
   focusRecover();
+#if TAMANARUTO_BOARD_175C
+  // No microSD slot: mount the internal LittleFS sprite partition, formatting a
+  // blank one so the web installer can fill it over USB.
+  sdBegin(true);
+#else
   sdBegin();
+#endif
   thumbs.load();
 
   // reloj real: aplica el tiempo que estuvo apagado
@@ -1263,7 +1269,13 @@ void loop() {
   // accesores de abajo consumen lo que vio. Ver rtcbat.cpp: dos sondeos
   // independientes se borrarian los bits el uno al otro.
   static uint32_t lastPwr = 0;
-  if (now - lastPwr > 250) {
+#if TAMANARUTO_BOARD_175C
+  // The 1.75C PWR key is read on GPIO3, so poll it often enough to catch a tap.
+  const uint32_t pwrPollMs = 50;
+#else
+  const uint32_t pwrPollMs = 250;
+#endif
+  if (now - lastPwr > pwrPollMs) {
     lastPwr = now;
     pwrPoll();
     if (pwrShortPressed()) {

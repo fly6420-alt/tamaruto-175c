@@ -9,19 +9,19 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="https://github.com/joop0810/tamaruto" target="_blank" rel="noreferrer">
+    <a class="brand" href="https://github.com/fly6420-alt/tamaruto-175c" target="_blank" rel="noreferrer">
       <span class="brand-mark" aria-hidden="true"><span></span></span>
       <span>TamaNaruto</span>
     </a>
-    <span class="device-label">ESP32-S3 / 466 AMOLED</span>
+    <span class="device-label">ESP32-S3 / 1.75C AMOLED</span>
   </header>
 
   <main class="shell">
     <section class="intro" aria-labelledby="page-title">
       <div class="intro-copy">
-        <p class="eyebrow">Firmware and SD manager</p>
+        <p class="eyebrow">Firmware and sprite manager</p>
         <h1 id="page-title">Build your TamaNaruto.</h1>
-        <p>Flash the board, install only the villages you want, and keep a restorable copy of your sensei, ninja, party, box, seals, and settings.</p>
+        <p>Flash the board, install only the villages you want, and keep a restorable copy of your sensei, ninja, party, box, seals, and settings. Built for the Waveshare ESP32-S3-Touch-AMOLED-1.75C: sprites live in internal flash, no microSD card needed.</p>
         <div class="compatibility">
           <span class="signal signal-ready" aria-hidden="true"></span>
           Chrome or Edge on macOS, Windows, or Linux
@@ -69,7 +69,7 @@
           <span slot="unsupported">Use Chrome or Edge to flash this board.</span>
           <span slot="not-allowed">This installer requires HTTPS or localhost.</span>
         </esp-web-install-button>
-        <p class="action-copy" id="edition-summary">Every build includes the whole game and loads the ninja sprites from microSD.</p>
+        <p class="action-copy" id="edition-summary">Every build includes the whole game and loads the ninja sprites from internal flash.</p>
       </div>
       <div class="status" id="flash-status" role="status" hidden></div>
       <div class="status" id="advice-status" role="status" hidden></div>
@@ -81,14 +81,14 @@
             <p class="eyebrow">Changelog</p>
             <h3 id="release-notes-title">Current Pages build</h3>
           </div>
-          <a id="release-link" href="https://github.com/joop0810/tamaruto/releases" target="_blank" rel="noreferrer">All releases</a>
+          <a id="release-link" href="https://github.com/fly6420-alt/tamaruto-175c/releases" target="_blank" rel="noreferrer">All releases</a>
         </header>
         <pre id="release-notes-body">Loading version notes...</pre>
       </section>
 
       <details class="install-note">
         <summary><i data-lucide="shield-check" aria-hidden="true"></i> Updating an existing board</summary>
-        <p>Leave <strong>Erase device</strong> unchecked. A normal update preserves the save in flash and every sprite on the microSD. Erasing has no undo, so make a backup below first.</p>
+        <p>Leave <strong>Erase device</strong> unchecked. A normal update preserves the save in NVS and every sprite in internal flash. Erasing has no undo, so make a backup below first.</p>
         <p>A brand-new board may only appear in download mode: hold <strong>BOOT</strong>, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</p>
       </details>
     </section>
@@ -98,7 +98,7 @@
         <div class="heading-group">
           <span class="step-number">02</span>
           <div>
-            <p class="eyebrow">microSD library</p>
+            <p class="eyebrow">Sprite library (internal flash)</p>
             <h2 id="packs-title">Sync village packs</h2>
           </div>
         </div>
@@ -135,7 +135,7 @@
       <div class="deploy-bar">
         <div>
           <strong id="selection-title">No packs selected</strong>
-          <span id="selection-detail">Connect a board to compare its SD card.</span>
+          <span id="selection-detail">Connect a board to compare its sprite storage.</span>
         </div>
         <button class="button button-accent" id="install" disabled>
           <i data-lucide="download" aria-hidden="true"></i>
@@ -225,13 +225,13 @@
   <footer>
     <span>Personal, non-commercial fan project.</span>
     <span>Sprites: Naruto: Ninja Council &copy; Masashi Kishimoto / Shueisha / Bandai, via <a href="https://www.spriters-resource.com/game_boy_advance/narutonc/" target="_blank" rel="noreferrer">The Spriters Resource</a>. Fan project, non-commercial.</span>
-    <a href="https://github.com/joop0810/tamaruto" target="_blank" rel="noreferrer">Source and game manual</a>
+    <a href="https://github.com/fly6420-alt/tamaruto-175c" target="_blank" rel="noreferrer">Source and game manual</a>
   </footer>
 
   <!-- Vendored and pinned: whether an update keeps the save depends on code inside
        this package, and check_installer.py reads the copy that ships. -->
   <script type="module" src="vendor/esp-web-tools-10.4.0/install-button.js"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
-  <script type="module" src="installer.js?v=dcdf3e9bf2babda9"></script>
+  <script type="module" src="installer.js?v=54422ed82399c154"></script>
 </body>
 </html>

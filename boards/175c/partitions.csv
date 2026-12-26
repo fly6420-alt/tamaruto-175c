@@ -1,0 +1,11 @@
+# TamaNaruto 32 MB partition map for the Waveshare ESP32-S3-Touch-AMOLED-1.75C.
+#
+# Follows ccs21/TamaPoke_Piggy_Kor's 1.75C layout: 20 KB NVS at the same offset as
+# the original 1.75 scheme (so the save layout is familiar), a 4 MB factory app,
+# a 16 MB LittleFS sprite partition, and a 64 KB coredump.
+#
+# Name,   Type, SubType, Offset,    Size,       Flags
+nvs,      data, nvs,     0x9000,    0x5000,
+app0,     app,  factory, 0x10000,   0x400000,
+sprites,  data, spiffs,  0x410000,  0x1000000,
+coredump, data, coredump,0x1410000, 0x10000,

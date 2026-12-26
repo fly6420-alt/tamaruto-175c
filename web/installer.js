@@ -230,7 +230,7 @@ async function loadEditions() {
     version: normalizeVersion(currentManifest.version) || 'unknown',
     description: currentConfig.description || 'The build currently hosted by this GitHub Pages site.',
     notes: currentConfig.notes || 'This build has not been published as an immutable GitHub Release yet.',
-    releaseUrl: `https://github.com/${config.repository || 'joop0810/tamaruto'}/releases`,
+    releaseUrl: `https://github.com/${config.repository || 'fly6420-alt/tamaruto-175c'}/releases`,
   };
 
   let released = [];
@@ -580,7 +580,7 @@ function syncControls() {
 function statusFor(meta) {
   if (!writer) return { text: 'Connect to inspect', kind: '', needed: false };
   if (!packProtocol) return { text: 'Version unknown', kind: 'update', needed: false };
-  if (!sdAvailable) return { text: 'No SD card', kind: 'update', needed: false };
+  if (!sdAvailable) return { text: 'No sprite storage', kind: 'update', needed: false };
   const installed = installedPacks.get(meta.index) || 'missing';
   if (packIsCurrent(meta, installed)) return { text: 'Current', kind: 'current', needed: false };
   if (installed === 'legacy') return { text: 'Installed / unversioned', kind: 'update', needed: false };
@@ -619,7 +619,7 @@ function refreshSelection() {
     : 'No packs selected';
   byId('selection-detail').textContent = selected.length
     ? `${MB(bytes)}, ${transferEstimate(bytes)} over USB.`
-    : (writer ? 'Current packs are left unselected.' : 'Connect a board to compare its SD card.');
+    : (writer ? 'Current packs are left unselected.' : 'Connect a board to compare its sprite storage.');
   byId('install').disabled = busy || !writer || !selected.length;
   // The history list is rebuilt only when it changes, so its Restore buttons
   // have to be re-gated here or they would keep whatever state they were built
@@ -716,9 +716,9 @@ async function queryInstalledPacks(mountTried = false) {
     }
     if (sdAvailable) {
       const current = sortedPacks().filter((entry) => packIsCurrent(entry[1], installedPacks.get(entry[1].index))).length;
-      log(`SD inspected: ${current} of ${Object.keys(packs).length} published packs are current.`);
+      log(`Sprite storage inspected: ${current} of ${Object.keys(packs).length} published packs are current.`);
     } else {
-      log('The board reports no mounted microSD card.');
+      log('The board reports no mounted sprite storage (LittleFS on the 1.75C, or microSD on the 1.75).');
       if (!mountTried && await mountCard()) return queryInstalledPacks(true);
     }
   }
@@ -732,35 +732,35 @@ async function queryInstalledPacks(mountTried = false) {
 async function mountCard() {
   const { outcome } = await commandLines('SD MOUNT', 10000);
   if (outcome === 'DONE') {
-    log('The board mounted the microSD card.');
+    log('The board mounted its sprite storage.');
     return true;
   }
   if (outcome === null) {
-    setStatus('pack', 'warn', 'The board has no microSD card it can use. Insert one, then restart the board.');
+    setStatus('pack', 'warn', 'The board has no usable sprite storage. On the 1.75C, flash the current firmware in step 01 so the sprite partition exists.');
   } else {
-    setStatus('pack', 'warn', 'The board cannot read its microSD card. It may be missing, unformatted, or '
-      + 'exFAT, as most cards over 32 GB are sold. Formatting it erases everything on it.',
-    { label: 'Format card', run: () => void formatCard() });
+    setStatus('pack', 'warn', 'The board cannot read its sprite storage. On the 1.75C it may not be formatted yet; '
+      + 'formatting creates the LittleFS sprite partition and never touches your save.',
+    { label: 'Format storage', run: () => void formatCard() });
   }
   return false;
 }
 
 async function formatCard() {
-  if (!writer || !window.confirm('Format the microSD card in the board? EVERYTHING on it is erased. '
-    + 'The board only formats a card it cannot read.')) return;
+  if (!writer || !window.confirm('Format the sprite storage in the board? ALL SPRITES on it are erased (your save is kept). '
+    + 'The web installer can send the village packs again afterwards.')) return;
   setBusy(true);
   clearStatus('pack');
   try {
-    log('Formatting the microSD card; a large card can take a few minutes...');
+    log('Formatting the sprite storage...');
     const { outcome } = await commandLines('SD MOUNT FORMAT', 300000);
     if (outcome === null) {
-      throw new Error('the board has not finished. A large card can take several minutes; press Refresh once it answers');
+      throw new Error('the board has not finished. Press Refresh once it answers');
     }
     if (outcome !== 'DONE') {
-      throw new Error('the board could not format the card. Format it as FAT32 on a computer, then press Refresh');
+      throw new Error('the board could not format its sprite storage. Flash the current firmware in step 01, then press Refresh');
     }
-    log('The card was formatted and mounted.');
-    setStatus('pack', 'ok', 'The card is formatted and ready for packs.');
+    log('The sprite storage was formatted and mounted.');
+    setStatus('pack', 'ok', 'The sprite storage is formatted and ready for packs.');
     await queryInstalledPacks(true);
   } catch (error) {
     report('pack', 'Format failed', error);
@@ -911,7 +911,7 @@ async function sendRegion(region, meta, buffer, batch, where) {
     installedPacks.set(meta.index, meta.crc32.toLowerCase());
     verifiedPacks.set(meta.index, meta.crc32.toLowerCase());
   }
-  const checked = sumSupported ? ', every file read back from the card' : '';
+  const checked = sumSupported ? ', every file read back from storage' : '';
   const already = skipped ? `; ${skipped} of ${items.length} files were already there` : '';
   log(`${titleCase(region)} is installed${checked}${already}.`);
 }
@@ -931,7 +931,7 @@ async function installRegions(selected) {
     if (sumSupported === null) {
       sumSupported = await probeSum(packIo);
       log(sumSupported
-        ? 'This firmware reads files back, so each one is checked on the card and any already there are skipped.'
+        ? 'This firmware reads files back, so each one is checked in storage and any already there are skipped.'
         : 'This firmware cannot read files back (v3.25 and older), so files are checked only as they arrive.');
     }
     let job = startDownload(selected[0], aborter.signal);
@@ -954,7 +954,7 @@ async function installRegions(selected) {
     const restart = boardFw ? '' : ' Restart the board so the gallery shows the new thumbnails.';
     log(`All ${completed} selected regions are ready.`);
     setStatus('pack', 'ok', `${completed} region${completed === 1 ? '' : 's'} installed`
-      + `${sumSupported ? ' and read back from the card' : ''}.${restart}`);
+      + `${sumSupported ? ' and read back from storage' : ''}.${restart}`);
   } catch (error) {
     failedRegions = selected.slice(completed);
     log(`Install stopped after ${completed} of ${selected.length} regions: ${error.message}`);
@@ -1511,7 +1511,7 @@ function diagnostics() {
     `web serial: ${'serial' in navigator ? 'yes' : 'no'}`,
     `board: ${boardId || 'unknown'}, firmware ${boardFw ? `v${boardFw}` : 'not reported'}, `
       + `${writer ? 'connected' : 'not connected'}`,
-    `card: ${sdAvailable ? 'mounted' : 'not mounted'}, pack versions ${packProtocol ? 'yes' : 'no'}, `
+    `storage: ${sdAvailable ? 'mounted' : 'not mounted'}, pack versions ${packProtocol ? 'yes' : 'no'}, `
       + `read-back ${sumSupported === null ? 'untested' : sumSupported ? 'yes' : 'no'}`,
     `packs: ${installed.join(' ')}`,
     `selected firmware: ${edition ? `${edition.name} v${edition.version}` : 'none'}`,

@@ -1,24 +1,24 @@
 #!/bin/bash
-# Regenera web/firmware/tamanaruto.bin (firmware combinado) para el instalador web.
-# Uso: bash tools/build_web.sh
+# Regenera web/firmware/* (firmware 1.75C + sprites LittleFS) y los metadatos del
+# instalador web. Uso: bash tools/build_web.sh
+#
+# This fork targets the Waveshare ESP32-S3-Touch-AMOLED-1.75C (32 MB flash,
+# internal LittleFS sprites, software RTC). The original 1.75 build is still
+# available through tools/build_175c.sh's sibling path (arduino-cli FQBN in
+# README) but the hosted installer is the 1.75C one.
 set -e
 cd "$(dirname "$0")/.."
-FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
 
-echo "Compilando..."
+echo "Compilando firmware 1.75C..."
 # The sketch folder must be named TamaNaruto; see tools/sketch_dir.sh.
-SK="$(bash tools/sketch_dir.sh)"
-arduino-cli compile --fqbn "$FQBN" --export-binaries "$SK"
+bash tools/build_175c.sh "$PWD/web/firmware"
 
-B="$SK/build/esp32.esp32.esp32s3"
-mkdir -p web/firmware   # not tracked: CI and start.bat fill it
-echo "Fusionando binarios..."
-# esptool is not on PATH; the Arduino core ships one and that is the version
-# that matches the build we just made.
 ESPTOOL="$(ls ~/Library/Arduino15/packages/esp32/tools/esptool_py/*/esptool ~/.arduino15/packages/esp32/tools/esptool_py/*/esptool 2>/dev/null | head -1)"
-[ -z "$ESPTOOL" ] && ESPTOOL="$(command -v esptool.py || command -v esptool)"
+[ -z "$ESPTOOL" ] && ESPTOOL="$(command -v esptool.py || command -v esptool || true)"
 [ -z "$ESPTOOL" ] && { echo "no esptool found"; exit 1; }
 
+mkdir -p web/firmware
+echo "Fusionando binarios..."
 # THE FOUR PARTS ARE WHAT THE INSTALLER SHIPS, and that is not a detail.
 # A single merged image starts at offset 0 and merge-bin PADS THE GAPS with
 # 0xFF, so it writes blank flash straight over the NVS partition at 0x9000 --
@@ -26,24 +26,31 @@ ESPTOOL="$(ls ~/Library/Arduino15/packages/esp32/tools/esptool_py/*/esptool ~/.a
 # new_install_prompt_erase:false does not prevent it (that flag only governs the
 # extra full-chip erase prompt). Shipping the parts at their own offsets leaves
 # 0x9000..0xE000 alone, exactly as arduino-cli's USB upload always has.
-cp "$B/TamaNaruto.ino.bootloader.bin" web/firmware/bootloader.bin
-cp "$B/TamaNaruto.ino.partitions.bin" web/firmware/partitions.bin
-cp "$B/boot_app0.bin"               web/firmware/boot_app0.bin
-cp "$B/TamaNaruto.ino.bin"            web/firmware/app.bin
-
 # Still merged for anyone flashing a BLANK board from the command line in one
 # shot. It is deliberately NOT in the manifest: it would erase the save.
 "$ESPTOOL" --chip esp32s3 merge-bin -o web/firmware/tamanaruto.bin \
-  0x0     "$B/TamaNaruto.ino.bootloader.bin" \
-  0x8000  "$B/TamaNaruto.ino.partitions.bin" \
-  0xe000  "$B/boot_app0.bin" \
-  0x10000 "$B/TamaNaruto.ino.bin"
-
+  0x0     "web/firmware/bootloader.bin" \
+  0x8000  "web/firmware/partitions.bin" \
+  0xe000  "web/firmware/boot_app0.bin" \
+  0x10000 "web/firmware/app.bin"
 echo "OK -> web/firmware/ (4 parts + tamanaruto.bin for a blank board)"
+
+# LittleFS sprite partition image (16 MB at 0x410000). The web installer's pack
+# buttons upload the same files over USB with PUT; this image is for command-line
+# esptool flashing (and a one-shot full image for a blank board).
+echo "Generando imagen LittleFS de sprites (16 MB)..."
+bash tools/make_spritefs.sh "$PWD/web/firmware/sprites.bin"
+"$ESPTOOL" --chip esp32s3 merge-bin -o web/firmware/tamanaruto-175c-full.bin \
+  0x0     "web/firmware/bootloader.bin" \
+  0x8000  "web/firmware/partitions.bin" \
+  0xe000  "web/firmware/boot_app0.bin" \
+  0x10000 "web/firmware/app.bin" \
+  0x410000 "web/firmware/sprites.bin"
+echo "OK -> web/firmware/sprites.bin + tamanaruto-175c-full.bin (blank board, includes sprites)"
 
 # The manifest version is what the installer shows people; keeping it in step
 # with FW_VERSION by hand is exactly the sort of thing that silently rots.
-FW="$(grep -o '"[0-9.]*"' TamaNaruto.ino | head -1 | tr -d '"')"
+FW="$(grep -o '\"[0-9.]*\"' TamaNaruto.ino | head -1 | tr -d '\"')"
 python3 - "$FW" <<'PYEOF'
 import hashlib, json, sys
 m = json.load(open('web/manifest.json'))
@@ -64,7 +71,9 @@ def part(path, offset):
 
 # Four parts at their own offsets, never one image at 0 -- see the comment above
 # the copies. The gap between 0x8000+partitions and 0xe000 is where NVS lives
-# and nothing may be written there.
+# and nothing may be written there. The sprites partition (0x410000) is left to
+# the USB pack upload, so the manifest keeps the exact four-part shape the page
+# validates.
 m['builds'] = [{
     'chipFamily': 'ESP32-S3',
     'parts': [
